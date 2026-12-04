@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   readPhoenixBtcMarginBaseline,
   readPhoenixBtcSnapshot,
+  reverseStress,
+  type PhoenixBtcMarginBaseline,
 } from "../index.js";
 
 const authority = "11111111111111111111111111111111";
@@ -99,6 +101,54 @@ describe("margin baseline SDK entry point with controlled chronology", () => {
         closingTrader: { slot: 477344755n },
       },
     });
+  });
+
+  it("stress-tests the original checked baseline and labels the caller-provided transport", async () => {
+    const baseline = await readPhoenixBtcMarginBaseline(authority, {
+      fetch: controlledRead(),
+    });
+    const observed = await readPhoenixBtcSnapshot(authority, {
+      fetch: controlledRead(),
+    });
+    const path = {
+      kind: "tick-grid",
+      axis: "btc-mark",
+      endTicks: 51576n,
+      stepTicks: 1n,
+    } as const;
+    const result = reverseStress({ kind: "checked-baseline", baseline }, path);
+    expect(result).toMatchObject({
+      status: "no-crossing",
+      provenance: {
+        kind: "checked-baseline",
+        transport: "caller-provided",
+        traderSlot: 477344753n,
+      },
+      baseline: { margin: baseline.margin },
+      end: {
+        btcMarkTicks: 51576n,
+        solIndexTicks: null,
+        margin: { unrealizedPnlQuoteLots: -542477n },
+      },
+    });
+    for (const copy of [
+      { ...baseline },
+      observed as unknown as PhoenixBtcMarginBaseline,
+    ]) {
+      expect(
+        reverseStress({ kind: "checked-baseline", baseline: copy }, path),
+      ).toMatchObject({ status: "unsupported" });
+    }
+    baseline.margin.markTicks = 1n;
+    expect(reverseStress({ kind: "checked-baseline", baseline }, path)).toEqual(
+      result,
+    );
+    expect(
+      reverseStress(
+        { kind: "checked-baseline", baseline },
+        { kind: "bps-grid", axis: "sol-index", endBps: -1000, stepBps: 1000 },
+      ),
+    ).toMatchObject({ status: "unsupported" });
   });
 
   it("keeps an observed snapshot available when its TWAP is fresh globally but older than the trader", async () => {
