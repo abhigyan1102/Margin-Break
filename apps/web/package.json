@@ -1,0 +1,14 @@
+{
+  "name": "@marginbreak/web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@marginbreak/sdk": "workspace:*"
+  }
+}
