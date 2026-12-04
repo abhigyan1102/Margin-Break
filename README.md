@@ -2,7 +2,7 @@
 
 MarginBreak is an SDK-first liquidation-risk analysis project for Solana perpetual accounts. Phoenix is the first data integration.
 
-**Current scope** covers unsigned Phoenix mainnet reads for a single BTC position in the default cross-margin subaccount. The SDK also exposes a gated margin baseline for eligible USDC-only accounts and deterministic reverse stress tests, plus an explicitly controlled Collateral Twin. The browser app is an SDK-stage indicator. Wallet connections, transaction simulation and liquidation predictions are outside this milestone.
+**Current scope** covers read-only Phoenix mainnet observations for a single BTC position in the default cross-margin subaccount. The SDK exposes a gated margin baseline for eligible USDC-only accounts, deterministic reverse stress tests, a controlled Collateral Twin, and hypothetical USDC top-ups. The browser app includes the controlled workflow and public account lookup. Wallet connections, transaction simulation and liquidation predictions are outside this milestone.
 
 ## Quick start
 
@@ -15,10 +15,11 @@ pnpm verify
 pnpm dev
 ```
 
-If your Node distribution does not include Corepack, install pnpm 10.33.0 separately. The development app reports its SDK stage on the page. No account, wallet, or API keys are needed.
+If your Node distribution does not include Corepack, install pnpm 10.33.0 separately. The controlled browser demo runs without an account, wallet, or API keys.
 
 - packages/sdk: TypeScript SDK and Phoenix snapshot adapter.
-- apps/web: Vite TypeScript shell that consumes the built workspace SDK.
+- apps/web: Vite TypeScript app that consumes the built workspace SDK.
+- [Installed SDK guide](packages/sdk/README.md) and [controlled consumer example](packages/sdk/docs/controlled-twin.ts). Run `pnpm sdk:smoke` to pack and verify the SDK from a separate temporary project.
 - [Contributing](CONTRIBUTING.md): branch, test, and review process.
 - [Project status](PROJECT_STATUS.md): verified progress and upcoming gates.
 
