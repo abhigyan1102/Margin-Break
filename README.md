@@ -1,8 +1,8 @@
 # MarginBreak
 
-MarginBreak is an SDK-first liquidation-risk analysis project for Solana perpetual accounts. Phoenix is the intended first integration.
+MarginBreak is an SDK-first liquidation-risk analysis project for Solana perpetual accounts. Phoenix is the first data integration.
 
-**Current scope: engineering foundation only.** No live Phoenix accounts, risk calculations, wallet connections, transaction simulation, or production deployment are implemented in this milestone.
+**Current scope** covers unsigned Phoenix mainnet reads for a single BTC position in the default cross-margin subaccount. The browser app is an SDK-stage indicator. Risk calculations, wallet connections and transaction simulation are outside this milestone.
 
 ## Quick start
 
@@ -17,10 +17,29 @@ pnpm dev
 
 If your Node distribution does not include Corepack, install pnpm 10.33.0 separately. The development app reports its SDK stage on the page. No account, wallet, or API keys are needed.
 
-- packages/sdk: TypeScript SDK build and smoke tests.
+- packages/sdk: TypeScript SDK and Phoenix snapshot adapter.
 - apps/web: Vite TypeScript shell that consumes the built workspace SDK.
 - [Contributing](CONTRIBUTING.md): branch, test, and review process.
 - [Project status](PROJECT_STATUS.md): verified progress and upcoming gates.
+
+## Read a Phoenix snapshot
+
+After `pnpm --filter @marginbreak/sdk build`, import the adapter from a workspace package:
+
+```ts
+import { readPhoenixBtcSnapshot } from "@marginbreak/sdk";
+
+const snapshot = await readPhoenixBtcSnapshot(authority);
+console.log(
+  snapshot.account.usdc,
+  snapshot.btcMark,
+  snapshot.solCollateralIndex,
+);
+```
+
+Pass a public Solana authority address. The adapter uses public Phoenix REST and Solana `getSlot`, without credentials. It retains exact numeric tokens as `bigint` and scale pairs, with Phoenix's original `ui` for reported margin amounts. Use a runtime with JSON reviver source context, such as the pinned Node version.
+
+Handle `PhoenixReadError.code` for unsupported, empty, malformed, stale or unavailable data. Each read has separate provenance. The SDK reports Phoenix's margin fields as observed and marks the combined evidence as non-atomic with exact parity unverified.
 
 ## Design rule
 
