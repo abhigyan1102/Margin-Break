@@ -1,27 +1,53 @@
 # MarginBreak
 
-MarginBreak is an SDK-first liquidation-risk analysis project for Solana perpetual accounts. Phoenix is the first data integration.
+Perp traders can be right about BTC and still lose maintenance cushion when the SOL backing their position falls. A single margin number hides which input drove the change. MarginBreak gives traders a side-by-side comparison and gives integrators exact quote-lot results they can replay from the same inputs.
 
-**Current scope** covers read-only Phoenix mainnet observations for a single BTC position in the default cross-margin subaccount. The SDK exposes a gated margin baseline for eligible USDC-only accounts, deterministic reverse stress tests, a controlled Collateral Twin, and hypothetical USDC top-ups. The browser app includes the controlled workflow and public account lookup. Wallet connections, transaction simulation and liquidation predictions are outside this milestone.
+The controlled **Collateral Twin** holds the same −0.0033 BTC short, $51,575 BTC mark, and +53,920 quote-lot starting cushion in both legs. It moves only the SOL collateral index. One leg holds controlled SOL collateral. The hypothetical USDC twin replaces the baseline discounted SOL value with an equal number of USDC quote lots.
 
-## Quick start
+| SOL index move |                  Controlled SOL reference | Hypothetical USDC twin |
+| -------------- | ----------------------------------------: | ---------------------: |
+| 0 BPS          |                                   +53,920 |                +53,920 |
+| −500 BPS (−5%) |                         0, exact equality |                +53,920 |
+| −600 BPS (−6%) | −10,720, first sampled maintenance breach |                +53,920 |
 
-Use Node.js 22.20.0 and pnpm 10.33.0 (the versions pinned by this repository).
+One quote lot is 0.000001 USDC. At a 60,000-quote-lot target across the nine sampled points from 0% to −8%, the SOL reference needs **0.092320 USDC in hypothetical credit** under the controlled terms. The modeled debit is 0.093051 USDC including fees, with a separate 0.050001 USDC reserve after rounding. The sampled breach shows where the grid cushion first went below zero. A continuous liquidation threshold and execution are outside the model.
+
+## Five-minute local demo
+
+From an authorized checkout, use Node.js 22.20.0 and pnpm 10.33.0. If your Node installation includes Corepack, `corepack enable` makes the repository’s pinned pnpm available. The controlled demo needs no wallet, key, or account.
 
 ```sh
-corepack enable
 pnpm install --frozen-lockfile
-pnpm verify
-pnpm dev
+pnpm build
+node scripts/serve-web.mjs
 ```
 
-If your Node distribution does not include Corepack, install pnpm 10.33.0 separately. The controlled browser demo runs without an account, wallet, or API keys.
+Open [the local demo](http://127.0.0.1:4197/). Focus **SOL index move**, press Home, and step right five times to reach equality. Step right once more for the first sampled breach. In **Minimum USDC top-up**, use the `0.060000` USDC target and expand **Assumptions and exact units** for the exact lot table and terms.
 
-- packages/sdk: TypeScript SDK and Phoenix snapshot adapter.
-- apps/web: Vite TypeScript app that consumes the built workspace SDK.
-- [Installed SDK guide](packages/sdk/README.md) and [controlled consumer example](packages/sdk/docs/controlled-twin.ts). Run `pnpm sdk:smoke` to pack and verify the SDK from a separate temporary project.
-- [Contributing](CONTRIBUTING.md): branch, test, and review process.
-- [Project status](PROJECT_STATUS.md): verified progress and upcoming gates.
+For an external TypeScript consumer, follow the [packed SDK install guide](packages/sdk/README.md#install-and-run) and run the [controlled example](packages/sdk/docs/controlled-twin.ts). `pnpm sdk:smoke` packs the package, installs it in a separate temporary project, and verifies the typed import and replay.
+
+## Architecture and data provenance
+
+```mermaid
+flowchart LR
+    A[Controlled BTC position and SOL index grid] --> B[TypeScript SDK exact quote-lot model]
+    B --> C[Controlled SOL reference and hypothetical USDC twin]
+    C --> D[Canonical Twin and top-up reports]
+    D --> E[Replay verifies bytes and results]
+    D --> F[Browser renders sampled cushion and credit]
+    G[Public Phoenix trader, pricing and order reads] --> I[Read-only observation]
+    H[Independent Solana slot reference] --> I
+    I --> J[Separate SDK numerical eligibility gate]
+    J --> K[Supported USDC-only ordered baseline]
+```
+
+The browser displays SDK results. Phoenix is the source of public observations, and the browser uses PublicNode for an address-free slot check. Observations keep their source slots and read times. The numerical gate requires the default cross-margin trader with one BTC position, no orders or triggers, and coherent pricing and order evidence. An eligible baseline is ordered best effort.
+
+Live funded-SOL numerical parity and protective transaction simulation remain unverified. The demo shows modeled collateral changes and hypothetical credits. It establishes no realized protection. Public deployment, npm publication, and external beta feedback are pending.
+
+**Maintainer evidence.** The reviewed main build passed 138 tests, clean packed-SDK consumption and five production Chrome checks. CI verified a private SHA-bound artifact. Browser lookup QA uses synthetic data. See the [project status](PROJECT_STATUS.md) and [private main CI](https://github.com/abhigyan1102/Margin-Break/actions/runs/47449864490).
+
+See [contributing](CONTRIBUTING.md) for development and [the recording and submission kit](docs/SUBMISSION.md) for the demo walkthrough and release checklist.
 
 ## Read a Phoenix snapshot
 
@@ -156,4 +182,4 @@ For a direct controlled source, supply the position and bounded path explicitly.
 
 ## Design rule
 
-Risk calculations belong in the SDK, not the website. Real data, hypothetical scenarios, and unsupported inputs will be shown separately. A hypothetical liquidation threshold is not a prediction of execution.
+The TypeScript SDK owns the risk calculations. The website labels read-only observations and modeled scenarios, and withholds numerical account results when the SDK gate fails.

@@ -11,7 +11,8 @@
 - PR 07 stopped at the audit. The checked testnets lacked the official Rise accounts and the fixture search found no approved no-funds LiteSVM checkpoint.
 - PR 08 ([PR #14](https://github.com/abhigyan1102/Margin-Break/pull/14)) merged as [`6b2657187513088cc2632de841f445b57e242785`](https://github.com/abhigyan1102/Margin-Break/commit/6b2657187513088cc2632de841f445b57e242785). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47437736476).
 - PR 09 ([PR #16](https://github.com/abhigyan1102/Margin-Break/pull/16)) merged as [`5ace635c326a4c8a66ff295f4f5a5bcb41410525`](https://github.com/abhigyan1102/Margin-Break/commit/5ace635c326a4c8a66ff295f4f5a5bcb41410525). [Main CI passed with the external SDK smoke](https://github.com/abhigyan1102/Margin-Break/actions/runs/47441769979).
-- PR 10 ([issue #17](https://github.com/abhigyan1102/Margin-Break/issues/17)) adds production-browser and private release-candidate checks for review.
+- PR 10 ([PR #18](https://github.com/abhigyan1102/Margin-Break/pull/18)) merged as [`00f810294a361200df2ed475febc5136ef8731b6`](https://github.com/abhigyan1102/Margin-Break/commit/00f810294a361200df2ed475febc5136ef8731b6). Main passed 138 tests, the external packed-SDK smoke, and five production Chrome checks. [Main CI](https://github.com/abhigyan1102/Margin-Break/actions/runs/47449864490), [private SHA-bound artifact](https://github.com/abhigyan1102/Margin-Break/actions/runs/47449864490/artifacts/15901946332).
+- PR 11 ([issue #19](https://github.com/abhigyan1102/Margin-Break/issues/19)) prepares the [Main Track copy, recording script and release checklist](docs/SUBMISSION.md) for private review.
 - Deployment and transaction flows are outside this milestone. Keep the repository private until the founder approves otherwise.
 
 ## PR 02 evidence
@@ -181,4 +182,4 @@ Official deadline: Dec 9, 2026 at 02:30 IST. [Official rules](https://hackathons
 
 ## Critical gate and next assignment
 
-Review PR 10 and its private artifact independently. Mainnet validation still needs a fully eligible ordered baseline and an independent same-state Phoenix comparison. Funded-SOL numerical eligibility remains gated and transaction preview remains unavailable.
+Review PR 11 before the Dec 8, 20:00 IST internal handoff. Pin the approved recording build, record and verify the controlled walkthrough locally, and approve a judge-accessible link before any authorized submission. The video URL, hosting URL if approved, exact submitted SHA, receipt, and portal content and approval are pending. The repository remains private. Funded-SOL numerical eligibility remains gated and transaction preview remains unavailable.
