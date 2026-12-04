@@ -14,7 +14,7 @@ export type {
   PhoenixTokenAmount,
 } from "./phoenix/wire.js";
 
-export const sdkStage = "collateral-twin" as const;
+export const sdkStage = "usdc-top-up" as const;
 
 export { reverseStress } from "./stress/reverse.js";
 export { maxStressPoints } from "./stress/grid.js";
@@ -39,3 +39,13 @@ export type {
   CollateralTwinResult,
   CollateralTwinSource,
 } from "./twin/collateral-twin.js";
+
+export { calculateUsdcTopUp } from "./top-up/calculate.js";
+export { replayUsdcTopUp } from "./top-up/replay.js";
+export type {
+  UsdcTopUpRequest,
+  UsdcTopUpReport,
+  UsdcTopUpResult,
+} from "./top-up/calculate.js";
+export type { TopUpProvenance, UsdcTopUpSource } from "./top-up/source.js";
+export type { UsdcTopUpTerms } from "./top-up/terms.js";

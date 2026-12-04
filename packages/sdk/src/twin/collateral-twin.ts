@@ -1,3 +1,4 @@
+import { encodeEvidence, type DecimalStrings } from "../stress/evidence.js";
 import { buildGrid, type StressPath } from "../stress/grid.js";
 import {
   bigint,
@@ -103,12 +104,6 @@ interface TwinFailure {
   readonly reason: string;
   readonly pointIndex: number | null;
 }
-
-type DecimalStrings<T> = T extends bigint
-  ? `${bigint}`
-  : T extends object
-    ? { readonly [K in keyof T]: DecimalStrings<T[K]> }
-    : T;
 
 function makeReport(
   inputs: CollateralTwinSource["inputs"],
@@ -229,14 +224,10 @@ export function runCollateralTwin(
       reference,
       twin,
     );
-    const json = JSON.stringify(raw, (_key, value: unknown) =>
-      typeof value === "bigint" ? value.toString() : value,
-    );
     return {
       status: raw.summary.status,
       origin: "generated",
-      report: JSON.parse(json) as CollateralTwinReport,
-      json,
+      ...encodeEvidence(raw),
     };
   } catch (error) {
     return stressFailure(error, null);

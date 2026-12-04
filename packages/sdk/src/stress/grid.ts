@@ -77,7 +77,7 @@ export interface ScenarioGrid {
 export function buildGrid(
   inputs: ControlledStressInputs,
   value: unknown,
-): ScenarioGrid {
+): ScenarioGrid & { readonly path: StressPath } {
   const path = record(value, "stress path");
   const base: ScenarioPrices = {
     btcMarkTicks: inputs.markTicks,
@@ -104,6 +104,7 @@ export function buildGrid(
     const stride = end < 0 ? -step : step;
     const count = checkCount(BigInt(end / stride));
     return {
+      path: { kind: "bps-grid", axis, endBps: end, stepBps: step },
       shockedPrices: [axis],
       prices: Array.from({ length: count }, (_, index) => {
         const shock = index === 0 ? 0 : stride * index;
@@ -128,6 +129,7 @@ export function buildGrid(
     const stride = delta < 0n ? -step : step;
     const count = checkCount(delta / stride);
     return {
+      path: { kind: "tick-grid", axis, endTicks: end, stepTicks: step },
       shockedPrices: [axis],
       prices: Array.from({ length: count }, (_, index) =>
         onAxis(base, axis, origin + BigInt(index) * stride, null),
@@ -143,7 +145,7 @@ export function buildGrid(
     if (!Array.isArray(points) || points.length === 0)
       invalid("combined path must supply at least one point after baseline");
     checkCount(BigInt(points.length));
-    const grid = [base];
+    const pairs: { btcMarkTicks: bigint; solIndexTicks: bigint }[] = [];
     for (const value of points as unknown[]) {
       const point = record(value, "combined tick point");
       knownFields(
@@ -151,13 +153,16 @@ export function buildGrid(
         ["btcMarkTicks", "solIndexTicks"],
         "combined tick point",
       );
-      grid.push({
+      pairs.push({
         btcMarkTicks: positiveTicks(point.btcMarkTicks, "btcMarkTicks"),
         solIndexTicks: positiveTicks(point.solIndexTicks, "solIndexTicks"),
-        shockBps: null,
       });
     }
-    return { prices: grid, shockedPrices: ["btc-mark", "sol-index"] };
+    return {
+      path: { kind: "combined-ticks", points: pairs },
+      prices: [base, ...pairs.map((prices) => ({ ...prices, shockBps: null }))],
+      shockedPrices: ["btc-mark", "sol-index"],
+    };
   }
 
   invalid("unknown stress path");

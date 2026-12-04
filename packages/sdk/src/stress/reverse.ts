@@ -55,6 +55,7 @@ interface CompletedStress {
   readonly range: StressRange;
   readonly baseline: StressPoint;
   readonly end: StressPoint;
+  readonly worst: StressPoint;
 }
 
 export type ReverseStressResult =
@@ -200,6 +201,7 @@ export function scanStressGrid(
 
     const baseline = point(basePrices, 0, base);
     let end = baseline;
+    let worst = baseline;
     let firstBreach: StressPoint | null = baseline.margin.belowMaintenance
       ? baseline
       : null;
@@ -211,6 +213,11 @@ export function scanStressGrid(
         firstBreach = current;
         previous = end;
       }
+      if (
+        current.margin.maintenanceBufferQuoteLots <
+        worst.margin.maintenanceBufferQuoteLots
+      )
+        worst = current;
       end = current;
     }
 
@@ -226,6 +233,7 @@ export function scanStressGrid(
       range: priceRange(grid),
       baseline,
       end,
+      worst,
     };
     if (firstBreach === null)
       return {

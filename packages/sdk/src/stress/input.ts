@@ -258,8 +258,16 @@ export function resolveSource(value: unknown): {
     const context = checkedStressContext(record(source.baseline, "baseline"));
     if (!context)
       unsupported("expected an original baseline returned by the SDK");
-    const { inputs, ...cursor } = context;
-    return { inputs, provenance: { kind: "checked-baseline", ...cursor } };
+    const { inputs, traderSlot, traderSlotIndex, transport } = context;
+    return {
+      inputs,
+      provenance: {
+        kind: "checked-baseline",
+        traderSlot,
+        traderSlotIndex,
+        transport,
+      },
+    };
   }
   unsupported("expected a checked baseline or an explicitly controlled source");
 }

@@ -11,8 +11,8 @@ import { isSolanaAddress, parseWire, PhoenixReadError, Wire } from "./wire.js";
 const phoenixOrigin = "https://perp-api.phoenix.trade";
 const solanaRpc = "https://api.mainnet-beta.solana.com";
 const readTimeoutMs = 5_000;
-const maxStateAgeSlots = 64n;
-const maxMarkAgeSlots = 32n;
+export const maxStateAgeSlots = 64n;
+export const maxMarkAgeSlots = 32n;
 
 // One processed RPC node can trail the Phoenix reader briefly.
 const maxAheadSlots = 8n;
