@@ -9,7 +9,8 @@
 - PR 05 ([PR #10](https://github.com/abhigyan1102/Margin-Break/pull/10)) merged as [`826acc4f85b449b6254f0ab602c6f8412b916e56`](https://github.com/abhigyan1102/Margin-Break/commit/826acc4f85b449b6254f0ab602c6f8412b916e56). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47380106821).
 - PR 06 ([PR #12](https://github.com/abhigyan1102/Margin-Break/pull/12)) merged as [`520dce51e642bb96b3b7d178a98026b470734018`](https://github.com/abhigyan1102/Margin-Break/commit/520dce51e642bb96b3b7d178a98026b470734018). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47396156864).
 - PR 07 stopped at the audit. The checked testnets lacked the official Rise accounts and the fixture search found no approved no-funds LiteSVM checkpoint.
-- PR 08 ([issue #13](https://github.com/abhigyan1102/Margin-Break/issues/13)) adds the controlled Collateral Twin and read-only public lookup in `apps/web` for independent review.
+- PR 08 ([PR #14](https://github.com/abhigyan1102/Margin-Break/pull/14)) merged as [`6b2657187513088cc2632de841f445b57e242785`](https://github.com/abhigyan1102/Margin-Break/commit/6b2657187513088cc2632de841f445b57e242785). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47437736476).
+- PR 09 ([issue #15](https://github.com/abhigyan1102/Margin-Break/issues/15)) packages the existing SDK and adds an external-consumer smoke test for review.
 - Deployment and transaction flows are outside this milestone. Keep the repository private until the founder approves otherwise.
 
 ## PR 02 evidence
@@ -147,6 +148,14 @@ Fresh Chrome 158.0.8127.108 sessions exercised the locally served production bui
 
 Separate browser fixture runs covered malformed, absent, empty, unsupported, stale, offline, HTTP 503, observed-only, incoherent, eligibility-approved and funded-SOL-gated inputs. The approved branch used an adapted redacted capture with controlled slots. The clipboard was instrumented to verify the explicit action. Eight axe WCAG 2.1 A/AA scans reported zero violations. Manual screen-reader and non-Chrome testing remain open. Frozen install, formatting, lint, typecheck, all 138 tests across 10 files, the production build and Git whitespace checks passed locally.
 
+## PR 09 installed SDK
+
+`pnpm pack` builds `@marginbreak/sdk` before packaging. The inspected `0.0.0` tarball held 38 files. It contained 17 compiled JavaScript and declaration pairs, the package manifest, license, [installed guide](packages/sdk/README.md), and [controlled example](packages/sdk/docs/controlled-twin.ts). Only those files were present. The packed license matches the repository license.
+
+`pnpm sdk:smoke` installed the tarball offline in a new temporary project outside the workspace. The dependency resolved inside the temporary project's own `node_modules`. TypeScript 5.9.3 checked the public package imports and emitted ESM. Node.js 22.20.0 ran the controlled Twin and both top-up replays. It returned a 53,920 quote-lot starting cushion, equality at the prior grid point, a first reference breach at −600 BPS, and hypothetical credits of 92,320 and 6,080 quote lots. The external guard rejected a malformed authority through both read APIs before invoking transport and rejected noncanonical Twin report bytes. A second fresh project installed its own TypeScript compiler and ran the documented example from the tarball. CI runs the offline smoke after repository verification.
+
+The SDK and web source were unchanged. These checks exercise installed-package resolution, generated types, controlled arithmetic and failure handling. Live funded-SOL numerical eligibility, complete Phoenix parity and protective simulation remain unverified. The tarball was used locally.
+
 ## Milestones (IST)
 
 | Target | PRs                                                        | Evidence required                                                          |
@@ -161,4 +170,4 @@ Official deadline: Dec 9, 2026 at 02:30 IST. [Official rules](https://hackathons
 
 ## Critical gate and next assignment
 
-Review PR 08 independently. Mainnet validation still needs a fully eligible ordered baseline and an independent same-state Phoenix comparison. Funded-SOL numerical eligibility remains gated and transaction preview remains unavailable. The controlled top-ups use hypothetical terms.
+Review PR 09 independently. Mainnet validation still needs a fully eligible ordered baseline and an independent same-state Phoenix comparison. Funded-SOL numerical eligibility remains gated and transaction preview remains unavailable. The controlled top-ups use hypothetical terms.
