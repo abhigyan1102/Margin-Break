@@ -69,7 +69,7 @@ function onAxis(
     : { ...base, solIndexTicks: ticks, shockBps };
 }
 
-interface ScenarioGrid {
+export interface ScenarioGrid {
   readonly prices: readonly ScenarioPrices[];
   readonly shockedPrices: readonly StressAxis[];
 }
