@@ -224,7 +224,7 @@ describe("public Phoenix snapshot entry point with synthetic inputs", () => {
       ),
     });
 
-    expect(sdkStage).toBe("reverse-stress");
+    expect(sdkStage).toBe("collateral-twin");
     expect(result.account.position).toMatchObject({
       symbol: "BTC",
       baseLots: -33n,
