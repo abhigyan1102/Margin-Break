@@ -2,12 +2,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
+  calculateUsdcTopUp,
+  replayUsdcTopUp,
   readPhoenixBtcMarginBaseline,
   readPhoenixBtcSnapshot,
   reverseStress,
   runCollateralTwin,
   type CollateralTwinSource,
   type PhoenixBtcMarginBaseline,
+  type UsdcTopUpRequest,
+  type UsdcTopUpSource,
 } from "../index.js";
 
 const authority = "11111111111111111111111111111111";
@@ -70,6 +74,37 @@ function change(source: Source, before: string, after: string) {
       throw new Error(`fixture token absent: ${before}`);
     return body.replace(before, after);
   });
+}
+
+function checkedTopUp(
+  baseline: PhoenixBtcMarginBaseline,
+  asOfSlot = 477344757n,
+): UsdcTopUpRequest {
+  return {
+    action: "usdc-top-up",
+    source: {
+      kind: "checked-baseline",
+      baseline,
+      asOfSlot,
+      path: {
+        kind: "tick-grid",
+        axis: "btc-mark",
+        endTicks: 51576n,
+        stepTicks: 1n,
+      },
+    },
+    terms: {
+      source: "controlled",
+      asset: "USDC",
+      quoteDecimals: 6,
+      availableQuoteLots: 100_000n,
+      capQuoteLots: 100_000n,
+      fixedCostQuoteLots: 0n,
+      feeBps: 0,
+      reserve: { value: 0n, decimals: 6 },
+    },
+    targetCushionQuoteLots: 0n,
+  };
 }
 
 describe("margin baseline SDK entry point with controlled chronology", () => {
@@ -151,6 +186,44 @@ describe("margin baseline SDK entry point with controlled chronology", () => {
         { kind: "bps-grid", axis: "sol-index", endBps: -1000, stepBps: 1000 },
       ),
     ).toMatchObject({ status: "unsupported" });
+  });
+
+  it("requires original checked evidence and freshness at the explicitly supplied top-up slot", async () => {
+    const baseline = await readPhoenixBtcMarginBaseline(authority, {
+      fetch: controlledRead(),
+    });
+    const result = calculateUsdcTopUp(checkedTopUp(baseline));
+    expect(result).toMatchObject({
+      status: "already-passes",
+      report: {
+        provenance: {
+          kind: "checked-baseline",
+          transport: "caller-provided",
+          authority,
+          asOfSlot: "477344757",
+        },
+      },
+    });
+    if ("reason" in result) throw new Error(result.reason);
+    expect(replayUsdcTopUp(result.json, baseline)).toEqual({
+      ...result,
+      origin: "replayed",
+    });
+    expect(replayUsdcTopUp(result.json)).toMatchObject({
+      status: "unsupported",
+    });
+    expect(replayUsdcTopUp(result.json, { ...baseline })).toMatchObject({
+      status: "unsupported",
+    });
+    expect(
+      calculateUsdcTopUp(checkedTopUp(baseline, 477344786n)),
+    ).toMatchObject({ status: "already-passes" });
+    for (const slot of [477344756n, 477344787n]) {
+      expect(calculateUsdcTopUp(checkedTopUp(baseline, slot))).toMatchObject({
+        status: "unsupported",
+        reason: expect.stringContaining("stale or inconsistent"),
+      });
+    }
   });
 
   it("keeps an observed snapshot available when its TWAP is fresh globally but older than the trader", async () => {
@@ -358,6 +431,22 @@ describe("margin baseline SDK entry point with controlled chronology", () => {
       fetch: fetcher(),
     });
     expect(observed.account.sol.value).toBe(1000000000n);
+    expect(
+      calculateUsdcTopUp({
+        ...checkedTopUp(observed as unknown as PhoenixBtcMarginBaseline),
+        source: {
+          kind: "observed",
+          snapshot: observed,
+        } as unknown as UsdcTopUpSource,
+      }),
+    ).toMatchObject({ status: "unsupported" });
+    expect(
+      calculateUsdcTopUp(
+        checkedTopUp(observed as unknown as PhoenixBtcMarginBaseline),
+      ),
+    ).toMatchObject({
+      status: "unsupported",
+    });
     expect(
       runCollateralTwin(
         {
