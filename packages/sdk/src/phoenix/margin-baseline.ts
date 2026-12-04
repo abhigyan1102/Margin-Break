@@ -1,4 +1,4 @@
-import { computeMargin } from "./margin-math.js";
+import { computeMargin, type MarginInputsAtTicks } from "./margin-math.js";
 import type { PhoenixBtcSnapshot } from "./read.js";
 import type { traderState } from "./trader.js";
 import { PhoenixReadError, type PhoenixTokenAmount } from "./wire.js";
@@ -8,6 +8,21 @@ interface ClosingTraderRead {
   state: TraderState;
   startedAtMs: number;
   readAtMs: number;
+}
+
+interface CheckedStressContext {
+  readonly inputs: MarginInputsAtTicks;
+  readonly traderSlot: bigint;
+  readonly traderSlotIndex: number;
+  readonly transport: "default" | "caller-provided";
+}
+
+const checkedBaselines = new WeakMap<object, CheckedStressContext>();
+
+export function checkedStressContext(
+  baseline: object,
+): CheckedStressContext | undefined {
+  return checkedBaselines.get(baseline);
 }
 
 function incoherent(detail: string): never {
@@ -65,6 +80,7 @@ export function reconcileMarginBaseline(
   snapshot: PhoenixBtcSnapshot,
   opening: TraderState,
   closing: ClosingTraderRead,
+  transport: CheckedStressContext["transport"],
 ) {
   const {
     evidence,
@@ -118,24 +134,21 @@ export function reconcileMarginBaseline(
   }
 
   const position = opening.position;
-  const margin = computeMargin(
-    {
-      usdcQuoteLots: opening.usdcQuoteLots,
-      baseLots: position.baseLots,
-      virtualQuoteLots: position.virtualQuoteLots,
-      unsettledFundingQuoteLots: position.unsettledFundingQuoteLots,
-      mark: btcMark.usd,
-      btc: {
-        tickSize: btcMarket.tickSize,
-        baseLotsDecimals: btcMarket.baseLotsDecimals,
-        leverageTiers: btcMarket.leverageTiers,
-        maintenanceBps: btcMarket.riskFactorsBps.maintenance,
-        positivePnlBps: btcMarket.riskFactorsBps.upnl,
-      },
-      sol: null,
+  const inputs = {
+    usdcQuoteLots: opening.usdcQuoteLots,
+    baseLots: position.baseLots,
+    virtualQuoteLots: position.virtualQuoteLots,
+    unsettledFundingQuoteLots: position.unsettledFundingQuoteLots,
+    btc: {
+      tickSize: btcMarket.tickSize,
+      baseLotsDecimals: btcMarket.baseLotsDecimals,
+      leverageTiers: btcMarket.leverageTiers,
+      maintenanceBps: btcMarket.riskFactorsBps.maintenance,
+      positivePnlBps: btcMarket.riskFactorsBps.upnl,
     },
-    true,
-  );
+    sol: null,
+  };
+  const margin = computeMargin({ ...inputs, mark: btcMark.usd }, true);
 
   const reported = opening.phoenixMargin;
   // The reported signed notional binds the independently read BTC mark to
@@ -197,7 +210,7 @@ export function reconcileMarginBaseline(
     reported.effectiveCollateral,
   );
 
-  return {
+  const baseline = {
     authority: snapshot.authority,
     traderPdaIndex: snapshot.traderPdaIndex,
     subaccountIndex: snapshot.subaccountIndex,
@@ -216,4 +229,11 @@ export function reconcileMarginBaseline(
       },
     },
   };
+  checkedBaselines.set(baseline, {
+    inputs: { ...inputs, markTicks: margin.markTicks },
+    traderSlot: opening.slot,
+    traderSlotIndex: opening.slotIndex,
+    transport,
+  });
+  return baseline;
 }
