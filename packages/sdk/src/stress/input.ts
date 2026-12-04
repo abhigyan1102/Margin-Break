@@ -94,7 +94,7 @@ function boundedInteger(value: unknown, field: string, max: number) {
   return amount;
 }
 
-function controlledInputs(value: unknown): ControlledStressInputs {
+export function controlledInputs(value: unknown): ControlledStressInputs {
   const input = record(value, "controlled inputs");
   knownFields(
     input,
@@ -125,8 +125,10 @@ function controlledInputs(value: unknown): ControlledStressInputs {
   if (!Array.isArray(tiers)) invalid("leverageTiers must be an array");
   if (tiers.length === 0 || tiers.length > 16)
     unsupported("expected 1 to 16 leverage tiers");
-  const leverageTiers = (tiers as unknown[]).map((entry) => {
-    const tier = record(entry, "leverage tier");
+  const leverageTiers = Array.from({ length: tiers.length }, (_, index) => {
+    if (!Object.hasOwn(tiers, index) || tiers[index] === undefined)
+      invalid("leverageTiers contains a missing element");
+    const tier = record(tiers[index], "leverage tier");
     knownFields(tier, ["maxSizeBaseLots", "maxLeverage"], "leverage tier");
     const leverage = record(tier.maxLeverage, "maxLeverage");
     knownFields(leverage, ["value", "decimals"], "maxLeverage");
