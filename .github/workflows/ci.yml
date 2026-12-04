@@ -11,6 +11,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -19,3 +22,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
       - run: pnpm sdk:smoke
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm release:pack
+        env:
+          RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: sha256sum -c SHA256SUMS
+        working-directory: release-candidate
+      - run: pnpm exec playwright test
+        env:
+          MARGINBREAK_WEB_ROOT: release-candidate/web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          name: marginbreak-web-${{ github.event.pull_request.head.sha }}
+          path: release-candidate/
+          if-no-files-found: error
+          retention-days: 7
