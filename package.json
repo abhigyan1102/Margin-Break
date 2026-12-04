@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm --filter @marginbreak/sdk build && pnpm -r typecheck",
     "test": "vitest run",
+    "sdk:smoke": "node scripts/smoke-sdk-package.mjs",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
