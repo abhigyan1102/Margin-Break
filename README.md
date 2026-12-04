@@ -2,7 +2,7 @@
 
 MarginBreak is an SDK-first liquidation-risk analysis project for Solana perpetual accounts. Phoenix is the first data integration.
 
-**Current scope** covers unsigned Phoenix mainnet reads for a single BTC position in the default cross-margin subaccount. The browser app is an SDK-stage indicator. Risk calculations, wallet connections and transaction simulation are outside this milestone.
+**Current scope** covers unsigned Phoenix mainnet reads for a single BTC position in the default cross-margin subaccount. The SDK also exposes a gated margin baseline for eligible USDC-only accounts. The browser app is an SDK-stage indicator. Wallet connections, transaction simulation and liquidation predictions are outside this milestone.
 
 ## Quick start
 
@@ -40,6 +40,12 @@ console.log(
 Pass a public Solana authority address. The adapter uses public Phoenix REST and Solana `getSlot`, without credentials. It retains exact numeric tokens as `bigint` and scale pairs, with Phoenix's original `ui` for reported margin amounts. Use a runtime with JSON reviver source context, such as the pinned Node version.
 
 Handle `PhoenixReadError.code` for unsupported, empty, malformed, stale or unavailable data. Each read has separate provenance. The SDK reports Phoenix's margin fields as observed and marks the combined evidence as non-atomic with exact parity unverified.
+
+## Reconcile a margin baseline
+
+`readPhoenixBtcMarginBaseline(authority)` is the numerical entry point. It requires a single BTC position on trader PDA 0, cross subaccount 0, with no orders or triggers. It returns quote-lot `bigint` values only after the trader, pricing and TWAP reads pass the ordering checks and the amounts match Phoenix with zero quote-lot tolerance. A positive SOL balance remains eligible for read-only observation while live numerical validation is pending.
+
+The result's `evidence.kind` is `ordered-best-effort`. Exact arithmetic matches do not establish an atomic or on-chain state. A stale, incoherent or mismatching read throws `PhoenixReadError`. Use `readPhoenixBtcSnapshot` when you need available observations despite the stricter numerical gate.
 
 ## Design rule
 

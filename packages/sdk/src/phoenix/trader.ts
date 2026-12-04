@@ -1,4 +1,4 @@
-import { PhoenixReadError, Wire } from "./wire.js";
+import { isSolanaAddress, PhoenixReadError, Wire } from "./wire.js";
 
 const triggerFields = [
   "takeProfitTriggers",
@@ -63,18 +63,12 @@ function assertNoOrders(wire: Wire, row: Record<string, unknown>) {
   const hasPositionTriggers = positions.some((position) =>
     triggerFields.some((field) => wire.rows(position[field], field).length > 0),
   );
-  const hasTriggers = triggers.some((trigger) =>
-    triggerFields.some(
-      (field) => optionalRows(wire, trigger[field], field).length > 0,
-    ),
-  );
+  // An unfamiliar nonempty group cannot establish that this account is order-free.
   if (
-    orders.some(
-      (group) => wire.rows(group.orders, "orders[].orders").length > 0,
-    ) ||
+    orders.length > 0 ||
     splines.length > 0 ||
     hasPositionTriggers ||
-    hasTriggers
+    triggers.length > 0
   ) {
     unsupported(wire, "open orders, splines or triggers");
   }
@@ -243,10 +237,12 @@ export function twapSlot(value: unknown, authority: string, source: string) {
   const data = wire.object(value, "TWAP response");
   validateIdentity(wire, data, authority);
   for (const row of wire.rows(data.accounts, "TWAP accounts")) {
-    if (row.order !== undefined) {
-      wire.object(row.order, "TWAP order");
-      unsupported(wire, "TWAP order present");
-    }
+    if (row.order !== undefined) unsupported(wire, "TWAP order present");
+    if (!isSolanaAddress(row.twapAccount) || Object.keys(row).length !== 4)
+      wire.invalid("known empty TWAP account shape");
+    wire.small(row.traderSubaccountIndex, "TWAP traderSubaccountIndex", 255);
+    wire.small(row.assetId, "TWAP assetId", 0xffffffff);
+    wire.unsigned(row.sequenceNumber, "TWAP sequenceNumber");
   }
   return wire.slot(data.slot);
 }

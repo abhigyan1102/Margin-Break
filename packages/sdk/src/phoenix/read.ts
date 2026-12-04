@@ -1,3 +1,4 @@
+import { reconcileMarginBaseline } from "./margin-baseline.js";
 import {
   btcMark,
   btcMarket,
@@ -89,10 +90,10 @@ function assertFresh(
   }
 }
 
-/** Reads current public mainnet evidence for an index-zero BTC cross-margin account. */
-export async function readPhoenixBtcSnapshot(
+async function readSnapshot(
   authority: string,
-  options: PhoenixReadOptions = {},
+  options: PhoenixReadOptions,
+  bracket: boolean,
 ) {
   if (!isSolanaAddress(authority)) {
     throw new PhoenixReadError(
@@ -103,13 +104,8 @@ export async function readPhoenixBtcSnapshot(
   }
 
   const fetcher = options.fetch ?? globalThis.fetch;
-  const trader = await read(
-    fetcher,
-    `${phoenixOrigin}/v1/trader/state/${authority}?traderPdaIndex=0`,
-    "trader",
-    {},
-    true,
-  );
+  const traderUrl = `${phoenixOrigin}/v1/trader/state/${authority}?traderPdaIndex=0`;
+  const trader = await read(fetcher, traderUrl, "trader", {}, true);
   const state = traderState(trader.value, authority, "trader");
 
   const [market, mark, registry, sol, twap] = await Promise.all([
@@ -151,6 +147,17 @@ export async function readPhoenixBtcSnapshot(
       "SOL balance, registry and pricing market disagree",
     );
   }
+
+  const closing = bracket
+    ? await read(fetcher, traderUrl, "closing trader", {}, true)
+    : null;
+  const closingTrader =
+    closing === null
+      ? null
+      : {
+          state: traderState(closing.value, authority, "closing trader"),
+          ...closing.timing,
+        };
 
   // getSlot uses a JSON-RPC POST envelope. The method only reads chain state.
   const reference = await read(fetcher, solanaRpc, "Solana getSlot", {
@@ -210,7 +217,7 @@ export async function readPhoenixBtcSnapshot(
     "SOL market response",
   );
 
-  return {
+  const snapshot = {
     authority,
     traderPdaIndex: 0 as const,
     subaccountIndex: 0 as const,
@@ -255,7 +262,46 @@ export async function readPhoenixBtcSnapshot(
       },
     },
   };
+  if (closingTrader !== null)
+    assertFresh(
+      closingTrader.state.slot,
+      referenceSlot,
+      maxStateAgeSlots,
+      "closing trader",
+    );
+  return { snapshot, opening: state, closing: closingTrader };
 }
+
+/** Reads current public mainnet evidence for an index-zero BTC cross-margin account. */
+export async function readPhoenixBtcSnapshot(
+  authority: string,
+  options: PhoenixReadOptions = {},
+) {
+  return (await readSnapshot(authority, options, false)).snapshot;
+}
+
+/** Reconciles a supported account using ordered, independently read Phoenix evidence. */
+export async function readPhoenixBtcMarginBaseline(
+  authority: string,
+  options: PhoenixReadOptions = {},
+) {
+  const { snapshot, opening, closing } = await readSnapshot(
+    authority,
+    options,
+    true,
+  );
+  if (closing === null)
+    throw new PhoenixReadError(
+      "incoherent",
+      "margin baseline",
+      "closing trader read absent",
+    );
+  return reconcileMarginBaseline(snapshot, opening, closing);
+}
+
+export type PhoenixBtcMarginBaseline = Awaited<
+  ReturnType<typeof readPhoenixBtcMarginBaseline>
+>;
 
 export type PhoenixBtcSnapshot = Awaited<
   ReturnType<typeof readPhoenixBtcSnapshot>
