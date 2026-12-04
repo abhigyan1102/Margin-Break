@@ -2,7 +2,7 @@
 
 ## Build and verify
 
-Use the reviewed commit in a clean checkout with Node.js 22.20.0 and pnpm 10.33.0. Pass a new output directory as the last argument to `pnpm release:pack` when rebuilding an existing candidate.
+Use the reviewed commit in a clean checkout with Node.js 22.20.0 and pnpm 10.33.0. The pack command refuses an existing output path before building. If `release-candidate/` already exists, pass a new path outside the checkout with an existing parent to `pnpm release:pack`. Use that path in the checksum, browser and serve commands.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -14,7 +14,7 @@ pnpm release:pack
 MARGINBREAK_WEB_ROOT=release-candidate/web pnpm exec playwright test
 ```
 
-Use `sha256sum -c SHA256SUMS` on Linux. `manifest.json` records the checkout SHA, Node version, sorted asset paths, sizes and digests. Compare the SHA to the reviewed Git commit and verify the checksums before serving. CI tests the packaged copy and attaches it to successful same-repository PR runs in the private GitHub repository for seven days. The artifact contains `web/`, `manifest.json` and `SHA256SUMS`.
+Use `sha256sum -c SHA256SUMS` on Linux. `manifest.json` records the checkout SHA, Node version, sorted asset paths, sizes and digests. Compare the SHA to the reviewed Git commit and verify the checksums before serving. CI tests the packaged copy and attaches it to successful same-repository PR and `main` push runs in the private GitHub repository for seven days. The artifact contains `web/`, `manifest.json` and `SHA256SUMS`.
 
 For a separate local inspection, run `node scripts/serve-web.mjs release-candidate/web` and open `http://127.0.0.1:4197/`. Stop the server before starting Playwright, which starts its own fresh loopback server. The server applies the artifact’s static headers and accepts only GET and HEAD.
 

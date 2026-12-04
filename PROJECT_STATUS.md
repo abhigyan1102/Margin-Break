@@ -165,7 +165,7 @@ The web payload includes 57,506 bytes of JS (18,389 gzip), 12,488 bytes of CSS (
 
 The registry audit on 5 December 2026 IST reported three moderate developer-tool entries across two Vitest advisories and zero production entries. The targeted Vitest patch from 4.1.0 to 4.1.12 also updated its mocker. The full audit reported zero entries afterward. The scoped static asset scan and registry database checks leave broader security assessment open. [GHSA-82fw-gwwq-j7x9](https://github.com/advisories/GHSA-82fw-gwwq-j7x9), [GHSA-qxg6-89mg-rqv8](https://github.com/advisories/GHSA-qxg6-89mg-rqv8).
 
-CI checks a committed SHA, verifies the checksums and runs production Chrome against the packaged static copy before attaching the candidate to the private PR run. Public hosting remains unapproved and unverified. Live funded-SOL numbers and protective simulation remain unavailable. [Static release and rollback runbook](docs/STATIC_RELEASE.md).
+CI checks a committed SHA, verifies the checksums and runs production Chrome against the packaged static copy before attaching the candidate to successful same-repository PR and `main` push runs. The pack command requires a new output path. Repository verification can run with the generated release and browser reports present. Public hosting remains unapproved and unverified. Live funded-SOL numbers and protective simulation remain unavailable. [Static release and rollback runbook](docs/STATIC_RELEASE.md).
 
 ## Milestones (IST)
 

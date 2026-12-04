@@ -32,9 +32,11 @@ jobs:
         env:
           MARGINBREAK_WEB_ROOT: release-candidate/web
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: >-
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         with:
-          name: marginbreak-web-${{ github.event.pull_request.head.sha }}
+          name: marginbreak-web-${{ github.event.pull_request.head.sha || github.sha }}
           path: release-candidate/
           if-no-files-found: error
           retention-days: 7
