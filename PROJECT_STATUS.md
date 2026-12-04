@@ -4,7 +4,8 @@
 
 - PR 01 merged as [`71e19fc29f4f48e932c50897d1aeecb38a2558bf`](https://github.com/abhigyan1102/Margin-Break/commit/71e19fc29f4f48e932c50897d1aeecb38a2558bf). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47316606340).
 - PR 02 ([PR #4](https://github.com/abhigyan1102/Margin-Break/pull/4)) merged as [`63ae0600304898574b37efc742fd0211aa1c5fd9`](https://github.com/abhigyan1102/Margin-Break/commit/63ae0600304898574b37efc742fd0211aa1c5fd9). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47321093950).
-- PR 03 ([issue #5](https://github.com/abhigyan1102/Margin-Break/issues/5)) adds the gated BTC margin baseline. Review the numerical eligibility and remaining live validation below.
+- PR 03 ([PR #6](https://github.com/abhigyan1102/Margin-Break/pull/6)) merged as [`133d09984d169f6722fc1edb8b14fd534d12f99f`](https://github.com/abhigyan1102/Margin-Break/commit/133d09984d169f6722fc1edb8b14fd534d12f99f). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47330116923).
+- PR 04 ([issue #7](https://github.com/abhigyan1102/Margin-Break/issues/7)) adds deterministic reverse stress to the SDK and is ready for review.
 - Deployment and transaction flows are outside this milestone. Keep the repository private until the founder approves otherwise.
 
 ## PR 02 evidence
@@ -56,6 +57,32 @@ All values in the table are quote lots. The first row matches the official enric
 
 Two distinct structurally supported BTC cross accounts were found in the bounded public evidence search, including the PR 02 account. Neither had positive SOL. Full baseline attempts encountered stale TWAP, chronology failure or HTTP 429. A paced retry for the first account returned trader slot 477351584, TWAP slot 477351565 and reference slot 477351590. The TWAP was within the global limit and still correctly rejected. The second candidate returned an empty position on the paced retries. The account identifiers are excluded from this report. Matching endpoints corroborate the amounts above. An independently matched, fully eligible ordered baseline and same-state Hawkeye verification remain open.
 
+## PR 04 reverse stress
+
+`reverseStress` accepts an original SDK-checked baseline for USDC-only BTC mark scenarios or an explicitly controlled portfolio. Baseline inputs are held internally at reconciliation, so editing displayed fields cannot alter a scenario. The result records the historical trader cursor and whether the checked read used the default or a caller-provided transport. The checked reference is scoped to the SDK instance that produced it. A copied or serialized result, an observed/display snapshot and a fabricated checked baseline fail closed.
+
+A scenario changes only the explicitly named prices. Position size, virtual quote position, accounted balances, signed unsettled funding, tick scales, leverage tiers, risk factors and SOL haircut configuration are held at their baseline values. BTC mark drives the BTC position and SOL spot index drives native SOL collateral. Each point runs the shared position-only margin engine. Signed attribution sums the USDC quote balance, discounted SOL, discounted BTC PnL and signed unsettled funding, less maintenance margin. Values and changes from baseline are reported in raw six-decimal quote lots.
+
+| Path             | Grid semantics                                                                                                                                                                                                                                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bps-grid`       | Shock one price by signed integer BPS relative to its baseline ticks. A positive step divides the absolute endpoint exactly. The supported endpoints are −9,999 to +10,000 BPS, excluding zero. Round the absolute target half-up to a market tick. Repeated rounded ticks still occupy their respective BPS points. |
+| `tick-grid`      | Walk one price from its baseline by a positive whole tick stride to an exactly reachable, distinct endpoint.                                                                                                                                                                                                         |
+| `combined-ticks` | Supply an ordered list of absolute BTC mark and SOL index tick pairs after the baseline. The SDK evaluates every point in order, including after a breach, and allows direction changes. Interpolation and generalized multidimensional surfaces are deferred.                                                       |
+
+The path limit is 1,024 points including baseline. All evaluated prices must stay between one and the maximum signed 64-bit tick. Unreachable or malformed grids return `invalid`. Unsupported state, out-of-range calculations or a point that quantizes to zero return `unsupported`. Both failures withhold a crossing claim. Completed paths report the actual tested min/max ticks and point count, plus `already-below`, `first-breach` or `no-crossing`. A buffer of exactly zero is supported and outside the strict negative breach set. The crossing is grid-specific. It provides no continuous oracle boundary or execution estimate.
+
+### Controlled package smoke test
+
+The built SDK scanned 81 points using a controlled 0.1 SOL balance and 1 USDC, with BTC mark fixed at 51,575 ticks and the SOL index starting at 6,740 ticks. The SOL index was the only shock, at 100 BPS steps down to −8,000 BPS.
+
+| Point                      | SOL index ticks | Maintenance buffer (quote lots) |
+| -------------------------- | --------------: | ------------------------------: |
+| Baseline                   |           6,740 |                       3,725,354 |
+| Previous at −6,900 BPS     |           2,089 |                           4,554 |
+| First breach at −7,000 BPS |           2,022 |                         −49,046 |
+
+The first breach is attributable to a 3,774,400 quote-lot reduction in discounted SOL collateral. All other signed contributions were constant. The sweep uses synthetic balances and establishes no mainnet positive-SOL result. The underlying [Phoenix margin documentation](https://docs.phoenix.trade/phoenix/margin-and-risk/margin-math) and PR 03 rounding references govern the shared valuation.
+
 ## Milestones (IST)
 
 | Target | PRs                                                        | Evidence required                                                          |
@@ -70,4 +97,4 @@ Official deadline: Dec 9, 2026 at 02:30 IST. [Official rules](https://hackathons
 
 ## Critical gate and next assignment
 
-Review PR 03 with independent QA. Obtain a mainnet account whose full order-and-price evidence passes the ordered baseline gate, and match an independent official view for the same state. For positive SOL, retain the numerical latch until a genuine qualifying account reconciles against independent Phoenix evidence, including the SOL index and discount. PR 04 and numerical liquidation predictions are outside this review.
+Review PR 04. Mainnet validation still needs a fully eligible ordered PR 03 baseline with a same-state independent Phoenix comparison. Positive-SOL numerical eligibility stays gated pending independently matched funded mainnet evidence. Scenario boundaries are hypothetical even when the starting baseline passed the ordered checks. PR 05 and execution flows are outside this review.
