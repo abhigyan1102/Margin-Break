@@ -224,7 +224,7 @@ describe("public Phoenix snapshot entry point with synthetic inputs", () => {
       ),
     });
 
-    expect(sdkStage).toBe("phoenix-data");
+    expect(sdkStage).toBe("margin-baseline");
     expect(result.account.position).toMatchObject({
       symbol: "BTC",
       baseLots: -33n,

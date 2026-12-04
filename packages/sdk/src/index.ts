@@ -1,5 +1,12 @@
-export { readPhoenixBtcSnapshot } from "./phoenix/read.js";
-export type { PhoenixBtcSnapshot, PhoenixReadOptions } from "./phoenix/read.js";
+export {
+  readPhoenixBtcMarginBaseline,
+  readPhoenixBtcSnapshot,
+} from "./phoenix/read.js";
+export type {
+  PhoenixBtcMarginBaseline,
+  PhoenixBtcSnapshot,
+  PhoenixReadOptions,
+} from "./phoenix/read.js";
 export { PhoenixReadError } from "./phoenix/wire.js";
 export type {
   FixedPoint,
@@ -7,4 +14,4 @@ export type {
   PhoenixTokenAmount,
 } from "./phoenix/wire.js";
 
-export const sdkStage = "phoenix-data" as const;
+export const sdkStage = "margin-baseline" as const;

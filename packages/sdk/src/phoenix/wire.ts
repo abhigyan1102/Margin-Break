@@ -5,7 +5,10 @@ export type PhoenixErrorCode =
   | "unsupported-account"
   | "unavailable"
   | "invalid-response"
-  | "stale";
+  | "stale"
+  | "incoherent"
+  | "unsupported-margin"
+  | "margin-mismatch";
 
 export class PhoenixReadError extends Error {
   constructor(
