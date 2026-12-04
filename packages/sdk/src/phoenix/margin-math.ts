@@ -31,6 +31,13 @@ export interface MarginInputs {
   } | null;
 }
 
+export type MarginInputsAtTicks = Omit<MarginInputs, "mark" | "sol"> & {
+  markTicks: bigint;
+  sol:
+    | (Omit<NonNullable<MarginInputs["sol"]>, "index"> & { indexTicks: bigint })
+    | null;
+};
+
 function unsupported(detail: string): never {
   throw new PhoenixReadError("unsupported-margin", "margin math", detail);
 }
@@ -107,22 +114,14 @@ function leverageFor(
   return selected ?? 1n;
 }
 
-function solValues(
-  sol: NonNullable<MarginInputs["sol"]>,
-  requireExact: boolean,
-) {
+function solValues(sol: NonNullable<MarginInputsAtTicks["sol"]>) {
   if (sol.nativeBalance <= 0n || sol.nativeBalance > sol.maxGlobalBalance) {
     unsupported("invalid SOL balance or global cap");
   }
   const minimum = factor(sol.minMarginDiscountBps);
   const maximum = factor(sol.maxMarginDiscountBps);
   if (maximum < minimum) unsupported("invalid SOL discount curve");
-  const indexTicks = ticks(
-    sol.index,
-    sol.tickSize,
-    sol.baseLotsDecimals,
-    requireExact,
-  );
+  const indexTicks = positiveTicks(sol.indexTicks);
   const nativeUnitsPerBaseLot = powerOfTen(9 - sol.baseLotsDecimals);
   const notional = quoteLots(
     (sol.nativeBalance * indexTicks * sol.tickSize) / nativeUnitsPerBaseLot,
@@ -134,21 +133,45 @@ function solValues(
   return { notional, discounted: (notional * retention) / bps };
 }
 
-/** Position-only RiskView arithmetic in raw quote lots. All rounding stays in bigint. */
 export function computeMargin(
   inputs: MarginInputs,
   requireExactPrices = false,
 ) {
-  const { btc, mark, baseLots, virtualQuoteLots, unsettledFundingQuoteLots } =
-    inputs;
+  const { btc, mark, sol } = inputs;
+  return computeMarginAtTicks({
+    ...inputs,
+    markTicks: ticks(
+      mark,
+      btc.tickSize,
+      btc.baseLotsDecimals,
+      requireExactPrices,
+    ),
+    sol:
+      sol === null
+        ? null
+        : {
+            ...sol,
+            indexTicks: ticks(
+              sol.index,
+              sol.tickSize,
+              sol.baseLotsDecimals,
+              requireExactPrices,
+            ),
+          },
+  });
+}
+
+function positiveTicks(ticks: bigint): bigint {
+  if (ticks <= 0n) unsupported("price ticks must be positive");
+  return quoteLots(ticks);
+}
+
+/** Position-only RiskView arithmetic in raw quote lots on the market tick grids. */
+export function computeMarginAtTicks(inputs: MarginInputsAtTicks) {
+  const { btc, baseLots, virtualQuoteLots, unsettledFundingQuoteLots } = inputs;
   if (baseLots === 0n) unsupported("BTC position is empty");
   const size = baseLots < 0n ? -baseLots : baseLots;
-  const markTicks = ticks(
-    mark,
-    btc.tickSize,
-    btc.baseLotsDecimals,
-    requireExactPrices,
-  );
+  const markTicks = positiveTicks(inputs.markTicks);
   const signedPositionValue = quoteLots(markTicks * btc.tickSize * baseLots);
   const unrealizedPnl = quoteLots(
     quoteLots(virtualQuoteLots) + signedPositionValue,
@@ -166,7 +189,7 @@ export function computeMargin(
   const spot =
     inputs.sol === null
       ? { notional: 0n, discounted: 0n }
-      : solValues(inputs.sol, requireExactPrices);
+      : solValues(inputs.sol);
   const effectiveCollateral = quoteLots(
     quoteLots(inputs.usdcQuoteLots) +
       discountedPnl +

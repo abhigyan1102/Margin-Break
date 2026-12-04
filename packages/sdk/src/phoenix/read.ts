@@ -296,7 +296,12 @@ export async function readPhoenixBtcMarginBaseline(
       "margin baseline",
       "closing trader read absent",
     );
-  return reconcileMarginBaseline(snapshot, opening, closing);
+  return reconcileMarginBaseline(
+    snapshot,
+    opening,
+    closing,
+    options.fetch === undefined ? "default" : "caller-provided",
+  );
 }
 
 export type PhoenixBtcMarginBaseline = Awaited<
