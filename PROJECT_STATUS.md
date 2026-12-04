@@ -6,7 +6,8 @@
 - PR 02 ([PR #4](https://github.com/abhigyan1102/Margin-Break/pull/4)) merged as [`63ae0600304898574b37efc742fd0211aa1c5fd9`](https://github.com/abhigyan1102/Margin-Break/commit/63ae0600304898574b37efc742fd0211aa1c5fd9). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47321093950).
 - PR 03 ([PR #6](https://github.com/abhigyan1102/Margin-Break/pull/6)) merged as [`133d09984d169f6722fc1edb8b14fd534d12f99f`](https://github.com/abhigyan1102/Margin-Break/commit/133d09984d169f6722fc1edb8b14fd534d12f99f). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47330116923).
 - PR 04 ([PR #8](https://github.com/abhigyan1102/Margin-Break/pull/8)) merged as [`51051c5853f42c1447b15a006a275770e206357b`](https://github.com/abhigyan1102/Margin-Break/commit/51051c5853f42c1447b15a006a275770e206357b). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47341271325).
-- PR 05 ([issue #9](https://github.com/abhigyan1102/Margin-Break/issues/9)) adds the controlled Collateral Twin and canonical replay. It is ready for review.
+- PR 05 ([PR #10](https://github.com/abhigyan1102/Margin-Break/pull/10)) merged as [`826acc4f85b449b6254f0ab602c6f8412b916e56`](https://github.com/abhigyan1102/Margin-Break/commit/826acc4f85b449b6254f0ab602c6f8412b916e56). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47380106821).
+- PR 06 ([issue #11](https://github.com/abhigyan1102/Margin-Break/issues/11)) adds exact hypothetical USDC top-up calculation and canonical replay. It is ready for review.
 - Deployment and transaction flows are outside this milestone. Keep the repository private until the founder approves otherwise.
 
 ## PR 02 evidence
@@ -109,6 +110,27 @@ The reference and twin started with effective collateral of 2,181,389 and mainte
 
 Version 1 stores the model identifier, controlled/hypothetical provenance, assumptions, inputs, path, ordered `[shockBpsOrNull, solIndexTicks]` pairs and summary. Big integers are canonical decimal strings. Replay validates the inputs with the same SDK engine, regenerates the full report and requires exact canonical bytes. Reports with reordered rows, contradictory results, altered provenance, duplicate keys or reformatted JSON are rejected. A replay verifies arithmetic and format consistency. It does not authenticate who produced the controlled inputs or establish live or atomic parity.
 
+## PR 06 exact USDC top-up
+
+The target predicate is `cushion(point) >= target` for **every** point. Equality passes. The SDK records the lowest cushion and uses the earliest grid index on ties. It accepts a controlled portfolio and a bounded path, a replay-verified PR 05 leg and its existing grid, or an original SDK-checked baseline and bounded path. A checked source must include a caller-supplied `asOfSlot` at or after the original reference and closing slots, within the 64-slot state and 32-slot price limits measured from the oldest relevant sources. The calculator checks coherence against that supplied slot. It performs no network read to establish the current slot.
+
+### Minimum and cost model
+
+The candidate credit is `max(0, target − worstBefore)` in whole USDC quote lots. In the supported model, a quote-lot credit increases effective collateral and cushion at every point by exactly one quote lot. Positions, BTC mark and SOL index choices, SOL balances, historical funding inputs and maintenance margin come from the existing grids and model. The SDK reruns the shared model over the full grid at the candidate and one quote lot less for a positive minimum. A feasible minimum reaches the target exactly and one lot less leaves the worst point one quote lot below. Unsupported precision or arithmetic overflow fails closed.
+
+The available balance, credit cap, fixed cost, proportional fee and reserve are explicitly controlled values. For positive credit `x`, the assumed wallet debit is `x + fixedCost + ceil(x × feeBps / 10000)`. Zero credit incurs zero costs. The USDC reserve converts upward to a whole quote lot before comparing `available − debit >= reserve`. The credit cap is inclusive. In this domain the positive-credit debit never falls as credit increases. A candidate outside the cap or wallet budget makes all larger credits infeasible. Missing, contradictory, unsupported or untrusted terms fail closed. Swaps, executable quotes and cross-asset reserve conversion are unsupported.
+
+### Controlled replay evidence
+
+The built SDK replayed both legs of PR 05. Both retained the same −33 BTC lots, 169,658,323 signed virtual quote lots, 51,575 BTC mark ticks and −31 unsettled funding quote lots. Nine shared SOL-index points ran from zero to −800 BPS. The target was 60,000 quote lots. Terms supplied 200,000 available quote lots, a 100,000 credit cap, a 500 fixed cost, a 25 BPS fee, and a USDC reserve of 0.050000001, which rounded up to 50,001 quote lots.
+
+| Source                   | Worst grid point                   | Before cushion | Minimum credit | Total debit | After cushion | One lot less |
+| ------------------------ | ---------------------------------- | -------------: | -------------: | ----------: | ------------: | -----------: |
+| Controlled SOL reference | Index 8, −800 BPS, SOL 6,201 ticks |        −32,320 |         92,320 |      93,051 |        60,000 |       59,999 |
+| Hypothetical USDC twin   | Index 0, tied across the grid      |         53,920 |          6,080 |       6,596 |        60,000 |       59,999 |
+
+Amounts are exact six-decimal quote lots. Both after cushions kept maintenance at 2,127,469 quote lots. The compiled package generated 4,804 and 4,612 bytes of canonical JSON for the two legs and reproduced each byte-for-byte on replay. The report carries source labels, normalized inputs and costs, ordered `[shockBpsOrNull, btcMarkTicks, solIndexTicksOrNull]` rows, and the proof summaries. Checked replay requires the independently SDK-issued baseline, so an exported report cannot recreate checked evidence by itself. Controlled replay verifies arithmetic and format consistency without authenticating the wallet assumptions or establishing mainnet parity.
+
 ## Milestones (IST)
 
 | Target | PRs                                                        | Evidence required                                                          |
@@ -123,4 +145,4 @@ Official deadline: Dec 9, 2026 at 02:30 IST. [Official rules](https://hackathons
 
 ## Critical gate and next assignment
 
-Review PR 05. Mainnet validation still needs a fully eligible ordered PR 03 baseline with a same-state independent Phoenix comparison. Positive-SOL numerical eligibility remains gated pending independently matched funded mainnet evidence. The Collateral Twin remains controlled and its breach boundary is confined to the tested grid. PR 06 and execution flows are outside this review.
+Review PR 06. Mainnet validation still needs a fully eligible ordered baseline and an independent same-state Phoenix comparison. Positive-SOL numerical eligibility remains gated. The controlled Collateral Twin and top-up replays neither validate live funding terms nor demonstrate an executable action. PR 07 and transaction simulation are outside this review.

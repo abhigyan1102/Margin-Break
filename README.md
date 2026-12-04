@@ -116,6 +116,43 @@ Store `result.json` as supplied. The versioned report uses decimal strings for b
 
 The reference reaches equality at −500 BPS and first breaches at −600 BPS on this grid. The twin's cushion stays at 53,920 quote lots. Live funded-SOL eligibility remains gated.
 
+## Calculate a hypothetical USDC top-up
+
+Use the canonical Collateral Twin JSON as the source to compare the two legs on the same grid. The funding terms below are exact **controlled assumptions**. The target and all quote-lot fields are USDC at six decimals. The reserve is an explicit USDC decimal ratio.
+
+```ts
+import { calculateUsdcTopUp, replayUsdcTopUp } from "@marginbreak/sdk";
+
+function calculateTwinTopUps(twinJson: string) {
+  for (const leg of ["reference", "twin"] as const) {
+    const topUp = calculateUsdcTopUp({
+      action: "usdc-top-up",
+      source: { kind: "collateral-twin", reportJson: twinJson, leg },
+      targetCushionQuoteLots: 60_000n,
+      terms: {
+        source: "controlled",
+        asset: "USDC",
+        quoteDecimals: 6,
+        availableQuoteLots: 200_000n,
+        capQuoteLots: 100_000n,
+        fixedCostQuoteLots: 500n,
+        feeBps: 25,
+        reserve: { value: 50_000_001n, decimals: 9 },
+      },
+    });
+
+    if ("json" in topUp) {
+      const replay = replayUsdcTopUp(topUp.json);
+      if ("json" in replay) console.log(leg, replay.report.summary);
+    }
+  }
+}
+```
+
+Equality at the target passes. Positive credit is added to quote collateral. Fees are charged against the controlled available balance, and the reserve stays available after the debit. The result distinguishes `already-passes`, `feasible`, `infeasible` and invalid or unsupported inputs. Replay records the worst grid points and the result at one quote lot below a positive minimum. The SDK treats swap, executable quote and unverified funding inputs as unsupported.
+
+For a direct controlled source, supply the position and bounded path explicitly. For a checked source, supply the original `readPhoenixBtcMarginBaseline` result and a coherent `asOfSlot`. Checked replay also requires the SDK-issued baseline. See the [project status](PROJECT_STATUS.md#pr-06-exact-usdc-top-up) for arithmetic, provenance and the remaining live parity limits.
+
 ## Design rule
 
 Risk calculations belong in the SDK, not the website. Real data, hypothetical scenarios, and unsupported inputs will be shown separately. A hypothetical liquidation threshold is not a prediction of execution.
