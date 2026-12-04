@@ -1,0 +1,422 @@
+[
+  {
+    "endpoint": "/v1/trader/state/<authority>",
+    "status": 200,
+    "startedAtMs": 1796381062361,
+    "readAtMs": 1796381062538,
+    "originalBodySha256": "d4460f2420acad27d096d5d1b09eb610fb7c91389806906e17294ad078986242",
+    "body": {
+      "authority": "11111111111111111111111111111111",
+      "traderPdaIndex": 0,
+      "slot": 477344753,
+      "slotIndex": 246,
+      "snapshot": {
+        "version": 1,
+        "capabilities": {
+          "flags": 62,
+          "state": "cold",
+          "capabilities": {
+            "placeLimitOrder": {
+              "immediate": false,
+              "viaColdActivation": true
+            },
+            "placeMarketOrder": {
+              "immediate": true
+            },
+            "riskIncreasingTrade": {
+              "immediate": true
+            },
+            "riskReducingTrade": {
+              "immediate": true
+            },
+            "depositCollateral": {
+              "immediate": true
+            },
+            "withdrawCollateral": {
+              "immediate": true
+            }
+          }
+        },
+        "makerFeeOverrideMultiplier": 0.9,
+        "takerFeeOverrideMultiplier": 0.9,
+        "subaccounts": [
+          {
+            "subaccountIndex": 0,
+            "sequence": 0,
+            "collateral": "1622363818",
+            "spotCollaterals": [
+              {
+                "assetIndex": 4294901760,
+                "symbol": "SOL",
+                "balance": "0",
+                "decimals": 9,
+                "maxBalance": "1000000000000"
+              }
+            ],
+            "lockedDeposit": {
+              "lockedQuoteLots": "0",
+              "consumedQuoteLots": "0"
+            },
+            "escrowRequests": [{}, {}],
+            "cooldownStatus": {
+              "lastDepositSlot": 436770975,
+              "cooldownPeriodInSlots": 0
+            },
+            "margin": {
+              "effectiveCollateral": {
+                "value": 1621824641,
+                "decimals": 6,
+                "ui": "1621.824641"
+              },
+              "effectiveCollateralForWithdrawals": {
+                "value": 1621824641,
+                "decimals": 6,
+                "ui": "1621.824641"
+              },
+              "withdrawableQuoteCollateral": {
+                "value": 1617569703,
+                "decimals": 6,
+                "ui": "1617.569703"
+              },
+              "lockedDepositRemaining": {
+                "value": 0,
+                "decimals": 6,
+                "ui": "0.000000"
+              },
+              "unrealizedPnl": {
+                "value": -539177,
+                "decimals": 6,
+                "ui": "-0.539177"
+              },
+              "discountedUnrealizedPnl": {
+                "value": -539177,
+                "decimals": 6,
+                "ui": "-0.539177"
+              },
+              "unsettledFundingOwed": {
+                "value": 0,
+                "decimals": 6,
+                "ui": "0.000000"
+              },
+              "accumulatedFunding": {
+                "value": 0,
+                "decimals": 6,
+                "ui": "0.000000"
+              },
+              "portfolioValue": {
+                "value": 1621824641,
+                "decimals": 6,
+                "ui": "1621.824641"
+              },
+              "maintenanceMargin": {
+                "value": 2127469,
+                "decimals": 6,
+                "ui": "2.127469"
+              },
+              "cancelMargin": {
+                "value": 2978456,
+                "decimals": 6,
+                "ui": "2.978456"
+              },
+              "initialMargin": {
+                "value": 4254938,
+                "decimals": 6,
+                "ui": "4.254938"
+              },
+              "initialMarginForWithdrawals": {
+                "value": 4254938,
+                "decimals": 6,
+                "ui": "4.254938"
+              },
+              "riskState": "healthy",
+              "riskTier": "safe",
+              "positions": {
+                "BTC": {
+                  "positionValue": {
+                    "value": -170197500,
+                    "decimals": 6,
+                    "ui": "-170.197500"
+                  },
+                  "positionInitialMargin": {
+                    "value": 4254938,
+                    "decimals": 6,
+                    "ui": "4.254938"
+                  },
+                  "initialMargin": {
+                    "value": 4254938,
+                    "decimals": 6,
+                    "ui": "4.254938"
+                  },
+                  "maintenanceMargin": {
+                    "value": 2127469,
+                    "decimals": 6,
+                    "ui": "2.127469"
+                  },
+                  "backstopMargin": {
+                    "value": 850987,
+                    "decimals": 6,
+                    "ui": "0.850987"
+                  },
+                  "limitOrderMargin": {
+                    "value": 0,
+                    "decimals": 6,
+                    "ui": "0.000000"
+                  },
+                  "liquidationPrice": {
+                    "value": 53633300,
+                    "decimals": 2,
+                    "ui": "536333.00"
+                  }
+                }
+              }
+            },
+            "positions": [
+              {
+                "symbol": "BTC",
+                "positionSequenceNumber": "12",
+                "basePositionLots": "-33",
+                "entryPriceTicks": "51411",
+                "entryPriceUsd": "51411",
+                "virtualQuotePositionLots": "169658323",
+                "unsettledFundingQuoteLots": "0",
+                "accumulatedFundingQuoteLots": "0",
+                "takeProfitTriggers": [],
+                "stopLossTriggers": [],
+                "conditionalTakeProfitTriggers": [],
+                "conditionalStopLossTriggers": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "endpoint": "/v1/view/exchange/market/BTC",
+    "status": 200,
+    "startedAtMs": 1796381062538,
+    "readAtMs": 1796381062691,
+    "originalBodySha256": "c06548487136dbbc0cafb90c59059dcc018cb7c7a236bc31f137fdaa3cbf4efd",
+    "body": {
+      "symbol": "BTC",
+      "assetId": 1,
+      "marketStatus": "active",
+      "marketPubkey": "AXFz1MuzMUBHi5UKJuK3FDCQ73o3rSzubGU2mPr4LLU7",
+      "splinePubkey": "Dh9NrYjzzdvcYgFSbrkATQ1rPkPjDovXWnFVhfWmD2ZF",
+      "tickSize": 100,
+      "baseLotsDecimals": 4,
+      "takerFee": 0.00035,
+      "makerFee": 0.00005,
+      "leverageTiers": [
+        {
+          "maxLeverage": 40.0,
+          "maxSizeBaseLots": 7350672,
+          "limitOrderRiskFactor": 100.0,
+          "limitOrderRiskFactorBps": 10000
+        },
+        {
+          "maxLeverage": 1.0,
+          "maxSizeBaseLots": 7350673,
+          "limitOrderRiskFactor": 100.0,
+          "limitOrderRiskFactorBps": 10000
+        },
+        {
+          "maxLeverage": 1.0,
+          "maxSizeBaseLots": 7350674,
+          "limitOrderRiskFactor": 100.0,
+          "limitOrderRiskFactorBps": 10000
+        },
+        {
+          "maxLeverage": 1.0,
+          "maxSizeBaseLots": 7350675,
+          "limitOrderRiskFactor": 100.0,
+          "limitOrderRiskFactorBps": 10000
+        }
+      ],
+      "riskFactors": {
+        "maintenance": 50.0,
+        "maintenanceBps": 5000,
+        "backstop": 20.0,
+        "backstopBps": 2000,
+        "highRisk": 10.0,
+        "highRiskBps": 1000,
+        "upnl": 100.0,
+        "upnlBps": 10000,
+        "upnlForWithdrawals": 70.0,
+        "upnlForWithdrawalsBps": 7000,
+        "cancelOrder": 70.0,
+        "cancelOrderBps": 7000
+      },
+      "fundingIntervalSeconds": 3600,
+      "fundingPeriodSeconds": 28800,
+      "maxFundingRatePerInterval": 11841,
+      "maxFundingRatePerIntervalPercentage": 0.22958797867183717,
+      "openInterestCapBaseLots": "7350672",
+      "maxLiquidationSizeBaseLots": "73507",
+      "isolatedOnly": false,
+      "statsSnapshot": {
+        "slot": 477344754,
+        "slotIndex": 235,
+        "openInterestBaseLots": "1077553",
+        "fundingStartIntervalTimestamp": "1796378400",
+        "cumulativeFundingRate": "75424"
+      }
+    }
+  },
+  {
+    "endpoint": "/v1/market/BTC/mark-price",
+    "status": 200,
+    "startedAtMs": 1796381062538,
+    "readAtMs": 1796381062704,
+    "originalBodySha256": "e941e2aaf5f53792cd1e10b69de3f30380de7d7f56e255fc503ab8370a79c50a",
+    "body": {
+      "slot": 477344754,
+      "slotIndex": 235,
+      "symbol": "BTC",
+      "markPrice": {
+        "price": 51575.0,
+        "slot": 477344754
+      }
+    }
+  },
+  {
+    "endpoint": "/v1/collateral/assets",
+    "status": 200,
+    "startedAtMs": 1796381062539,
+    "readAtMs": 1796381062705,
+    "originalBodySha256": "4f6fd1615dcb1fb6127f15b8a58bcf041b8362cc0448fd8c171e19e72940f3ea",
+    "body": {
+      "slot": "477344754",
+      "assets": [
+        {
+          "assetIndex": 4294967295,
+          "symbol": "USDC",
+          "decimals": 6
+        },
+        {
+          "assetIndex": 4294901760,
+          "symbol": "SOL",
+          "decimals": 9,
+          "spot": {
+            "isActive": true,
+            "perpAssetIndex": 0,
+            "perpMarketSymbol": "SOL",
+            "maxPerTraderBalance": "1000000000000",
+            "maxGlobalBalance": "50000000000000",
+            "currGlobalBalance": "8782966132274",
+            "minMarginDiscountBps": 2000,
+            "maxMarginDiscountBps": 2000,
+            "maxLiquidationDiscountBps": 150,
+            "minLiquidationSlippageBps": 20,
+            "maxLiquidationSize": "1000000000000"
+          }
+        },
+        {
+          "assetIndex": 4294836323,
+          "symbol": "cbBTC",
+          "decimals": 8,
+          "spot": {
+            "mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+            "isActive": true,
+            "perpAssetIndex": 1,
+            "perpMarketSymbol": "BTC",
+            "maxPerTraderBalance": "100000000",
+            "maxGlobalBalance": "2500000000",
+            "currGlobalBalance": "6419441",
+            "minMarginDiscountBps": 2000,
+            "maxMarginDiscountBps": 2000,
+            "maxLiquidationDiscountBps": 150,
+            "minLiquidationSlippageBps": 50,
+            "maxLiquidationSize": "100000000"
+          }
+        },
+        {
+          "assetIndex": 4294852707,
+          "symbol": "wETH",
+          "decimals": 8,
+          "spot": {
+            "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+            "isActive": true,
+            "perpAssetIndex": 2,
+            "perpMarketSymbol": "ETH",
+            "maxPerTraderBalance": "3500000000",
+            "maxGlobalBalance": "85000000000",
+            "currGlobalBalance": "9270660",
+            "minMarginDiscountBps": 2500,
+            "maxMarginDiscountBps": 2500,
+            "maxLiquidationDiscountBps": 150,
+            "minLiquidationSlippageBps": 50,
+            "maxLiquidationSize": "10000000000"
+          }
+        },
+        {
+          "assetIndex": 4294869091,
+          "symbol": "wHYPE",
+          "decimals": 9,
+          "spot": {
+            "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+            "isActive": true,
+            "perpAssetIndex": 4,
+            "perpMarketSymbol": "HYPE",
+            "maxPerTraderBalance": "1000000000000",
+            "maxGlobalBalance": "7500000000000",
+            "currGlobalBalance": "999285275",
+            "minMarginDiscountBps": 3500,
+            "maxMarginDiscountBps": 3500,
+            "maxLiquidationDiscountBps": 150,
+            "minLiquidationSlippageBps": 50,
+            "maxLiquidationSize": "3000000000000"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "endpoint": "/v1/trader/<authority>/twap",
+    "status": 200,
+    "startedAtMs": 1796381062539,
+    "readAtMs": 1796381062827,
+    "originalBodySha256": "4c78d6afd9386136c39a89bd7cdbf82edec2ce53c9883f39f1c8ce2b21748e2a",
+    "body": {
+      "authority": "11111111111111111111111111111111",
+      "traderPdaIndex": 0,
+      "slot": 477344731,
+      "accounts": []
+    }
+  },
+  {
+    "endpoint": "/v1/view/market/SOL",
+    "status": 200,
+    "startedAtMs": 1796381062539,
+    "readAtMs": 1796381062939,
+    "originalBodySha256": "3b88e206c8c43aa43b7c5561607a88aa1c9a94e299bfbe076a5de64428510a44",
+    "body": {
+      "slot": 477344754,
+      "market": {
+        "symbol": "SOL",
+        "assetId": 0,
+        "marketStatus": "active",
+        "spotPrice": {
+          "price": 67.39,
+          "slot": 477344754
+        },
+        "markPrice": {
+          "price": 67.39,
+          "slot": 477344754
+        }
+      }
+    }
+  },
+  {
+    "endpoint": "/",
+    "status": 200,
+    "startedAtMs": 1796381062940,
+    "readAtMs": 1796381063011,
+    "originalBodySha256": "26742777b91597e2154ca3faf73b141c7678f336866c900fa5a665d4a410375b",
+    "body": {
+      "jsonrpc": "2.0",
+      "result": 477344757,
+      "id": 1
+    }
+  }
+]
