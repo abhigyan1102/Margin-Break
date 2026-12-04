@@ -14,6 +14,11 @@ interface CheckedStressContext {
   readonly inputs: MarginInputsAtTicks;
   readonly traderSlot: bigint;
   readonly traderSlotIndex: number;
+  readonly authority: string;
+  readonly referenceSlot: bigint;
+  readonly oldestStateSlot: bigint;
+  readonly oldestPriceSlot: bigint;
+  readonly closingTraderSlot: bigint;
   readonly transport: "default" | "caller-provided";
 }
 
@@ -233,6 +238,22 @@ export function reconcileMarginBaseline(
     inputs: { ...inputs, markTicks: margin.markTicks },
     traderSlot: opening.slot,
     traderSlotIndex: opening.slotIndex,
+    authority: snapshot.authority,
+    referenceSlot: evidence.reference.slot,
+    oldestStateSlot: [
+      opening.slot,
+      end.slot,
+      evidence.twap.slot,
+      btcMarket.stats.slot,
+      btcMark.responseSlot,
+      collateralRegistry.slot,
+      solCollateralIndex.responseSlot,
+    ].reduce((oldest, slot) => (oldest < slot ? oldest : slot)),
+    oldestPriceSlot:
+      btcMark.slot < solCollateralIndex.slot
+        ? btcMark.slot
+        : solCollateralIndex.slot,
+    closingTraderSlot: end.slot,
     transport,
   });
   return baseline;
