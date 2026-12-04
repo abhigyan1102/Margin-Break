@@ -10,7 +10,8 @@
 - PR 06 ([PR #12](https://github.com/abhigyan1102/Margin-Break/pull/12)) merged as [`520dce51e642bb96b3b7d178a98026b470734018`](https://github.com/abhigyan1102/Margin-Break/commit/520dce51e642bb96b3b7d178a98026b470734018). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47396156864).
 - PR 07 stopped at the audit. The checked testnets lacked the official Rise accounts and the fixture search found no approved no-funds LiteSVM checkpoint.
 - PR 08 ([PR #14](https://github.com/abhigyan1102/Margin-Break/pull/14)) merged as [`6b2657187513088cc2632de841f445b57e242785`](https://github.com/abhigyan1102/Margin-Break/commit/6b2657187513088cc2632de841f445b57e242785). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47437736476).
-- PR 09 ([issue #15](https://github.com/abhigyan1102/Margin-Break/issues/15)) packages the existing SDK and adds an external-consumer smoke test for review.
+- PR 09 ([PR #16](https://github.com/abhigyan1102/Margin-Break/pull/16)) merged as [`5ace635c326a4c8a66ff295f4f5a5bcb41410525`](https://github.com/abhigyan1102/Margin-Break/commit/5ace635c326a4c8a66ff295f4f5a5bcb41410525). [Main CI passed with the external SDK smoke](https://github.com/abhigyan1102/Margin-Break/actions/runs/47441769979).
+- PR 10 ([issue #17](https://github.com/abhigyan1102/Margin-Break/issues/17)) adds production-browser and private release-candidate checks for review.
 - Deployment and transaction flows are outside this milestone. Keep the repository private until the founder approves otherwise.
 
 ## PR 02 evidence
@@ -156,6 +157,16 @@ Separate browser fixture runs covered malformed, absent, empty, unsupported, sta
 
 The SDK and web source were unchanged. These checks exercise installed-package resolution, generated types, controlled arithmetic and failure handling. Live funded-SOL numerical eligibility, complete Phoenix parity and protective simulation remain unverified. The tarball was used locally.
 
+## PR 10 web release candidate
+
+Five Playwright checks passed locally against the production build using Chrome for Testing 159.0.8154.6. Desktop keyboard checks covered exact equality, strict first breach and an infeasible top-up under the credit cap. At 320 px, touch controls and the prior point fit the viewport. Synthetic Phoenix responses exercised validation, missing and unsupported data, stale state, offline, HTTP and RPC failure, and both numerical gate outcomes. Controlled SOL-funded responses stayed observation-only. Delayed old requests could not replace a newer observation or repopulate cleared numerical data. Reload cleared app state. The clipboard shim recorded a write only after confirmation. Tests blocked unexpected HTTP and WebSocket attempts and verified the address-free RPC method. Three axe WCAG 2.1 A/AA scans reported zero violations. Manual screen-reader testing, Firefox, Safari and physical-device coverage remain open. [Playwright browser versions](https://playwright.dev/docs/release-notes).
+
+The web payload includes 57,506 bytes of JS (18,389 gzip), 12,488 bytes of CSS (3,562 gzip), 12,420 bytes of HTML (3,277 gzip), a 29,904-byte font and a 151-byte icon. The font license and static response rules are included. The output check limits paths and extensions, checks alignment of the shipped CSP and response headers, and checks app text for source-map references, private-key markers and quoted address-shaped literals. Five fresh Chrome contexts per viewport on Mac ARM64 loopback gave median DOMContentLoaded/load/first contentful paint of 42/45/56 ms at 1440×920 and 31/32/36 ms at 320×812. These are unthrottled local measurements. Real hosting and field performance remain unmeasured.
+
+The registry audit on 5 December 2026 IST reported three moderate developer-tool entries across two Vitest advisories and zero production entries. The targeted Vitest patch from 4.1.0 to 4.1.12 also updated its mocker. The full audit reported zero entries afterward. The scoped static asset scan and registry database checks leave broader security assessment open. [GHSA-82fw-gwwq-j7x9](https://github.com/advisories/GHSA-82fw-gwwq-j7x9), [GHSA-qxg6-89mg-rqv8](https://github.com/advisories/GHSA-qxg6-89mg-rqv8).
+
+CI checks a committed SHA, verifies the checksums and runs production Chrome against the packaged static copy before attaching the candidate to the private PR run. Public hosting remains unapproved and unverified. Live funded-SOL numbers and protective simulation remain unavailable. [Static release and rollback runbook](docs/STATIC_RELEASE.md).
+
 ## Milestones (IST)
 
 | Target | PRs                                                        | Evidence required                                                          |
@@ -170,4 +181,4 @@ Official deadline: Dec 9, 2026 at 02:30 IST. [Official rules](https://hackathons
 
 ## Critical gate and next assignment
 
-Review PR 09 independently. Mainnet validation still needs a fully eligible ordered baseline and an independent same-state Phoenix comparison. Funded-SOL numerical eligibility remains gated and transaction preview remains unavailable. The controlled top-ups use hypothetical terms.
+Review PR 10 and its private artifact independently. Mainnet validation still needs a fully eligible ordered baseline and an independent same-state Phoenix comparison. Funded-SOL numerical eligibility remains gated and transaction preview remains unavailable.
