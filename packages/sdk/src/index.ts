@@ -14,7 +14,7 @@ export type {
   PhoenixTokenAmount,
 } from "./phoenix/wire.js";
 
-export const sdkStage = "reverse-stress" as const;
+export const sdkStage = "collateral-twin" as const;
 
 export { reverseStress } from "./stress/reverse.js";
 export { maxStressPoints } from "./stress/grid.js";
@@ -30,3 +30,12 @@ export type {
   StressPoint,
   StressRange,
 } from "./stress/reverse.js";
+
+export { runCollateralTwin } from "./twin/collateral-twin.js";
+export { replayCollateralTwin } from "./twin/replay.js";
+export type {
+  CollateralTwinPath,
+  CollateralTwinReport,
+  CollateralTwinResult,
+  CollateralTwinSource,
+} from "./twin/collateral-twin.js";

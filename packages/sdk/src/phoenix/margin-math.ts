@@ -87,7 +87,9 @@ function leverageFor(
   if (tiers.length === 0) unsupported("missing leverage tiers");
   let previous: { upper: bigint; leverage: bigint } | undefined;
   let selected: bigint | undefined;
-  for (const tier of tiers) {
+  for (const [index, tier] of tiers.entries()) {
+    if (!Object.hasOwn(tiers, index) || tier == null)
+      unsupported("leverage tiers contain a missing element");
     const upper = tier.maxSizeBaseLots;
     const scale = powerOfTen(tier.maxLeverage.decimals);
     const leverage = tier.maxLeverage.value / scale;

@@ -2,7 +2,7 @@
 
 MarginBreak is an SDK-first liquidation-risk analysis project for Solana perpetual accounts. Phoenix is the first data integration.
 
-**Current scope** covers unsigned Phoenix mainnet reads for a single BTC position in the default cross-margin subaccount. The SDK also exposes a gated margin baseline for eligible USDC-only accounts and deterministic reverse stress tests. The browser app is an SDK-stage indicator. Wallet connections, transaction simulation and liquidation predictions are outside this milestone.
+**Current scope** covers unsigned Phoenix mainnet reads for a single BTC position in the default cross-margin subaccount. The SDK also exposes a gated margin baseline for eligible USDC-only accounts and deterministic reverse stress tests, plus an explicitly controlled Collateral Twin. The browser app is an SDK-stage indicator. Wallet connections, transaction simulation and liquidation predictions are outside this milestone.
 
 ## Quick start
 
@@ -63,6 +63,58 @@ const result = reverseStress(
 Use `{ kind: "controlled", inputs }` with `ControlledStressInputs` to construct a labeled synthetic portfolio for SOL-index shocks. Shock targets use integer market ticks or BPS relative to baseline ticks. Combined tests take an explicit ordered sequence of BTC mark and SOL index ticks. Each search includes the baseline and supports up to 1,024 points.
 
 A completed result gives the tested range, the first strict breach and prior point when available, and signed quote-lot contributions to the maintenance buffer. A breach is a result on the supplied grid. Live positive-SOL baseline eligibility remains gated. The [project status](PROJECT_STATUS.md#pr-04-reverse-stress) records a complete controlled example and its assumptions.
+
+## Compare a controlled Collateral Twin
+
+This example starts with 0.02 SOL and 1.642197 USDC on a controlled BTC short. The twin retains the original USDC and replaces the baseline **discounted** SOL contribution with the same number of quote lots. It shares the signed BTC entry basis, mark, funding and market configuration.
+
+```ts
+import { replayCollateralTwin, runCollateralTwin } from "@marginbreak/sdk";
+
+const result = runCollateralTwin(
+  {
+    kind: "controlled",
+    inputs: {
+      usdcQuoteLots: 1_642_197n,
+      baseLots: -33n,
+      virtualQuoteLots: 169_658_323n,
+      markTicks: 51_575n,
+      unsettledFundingQuoteLots: -31n,
+      btc: {
+        tickSize: 100n,
+        baseLotsDecimals: 4,
+        leverageTiers: [
+          {
+            maxSizeBaseLots: 7_350_672n,
+            maxLeverage: { value: 40n, decimals: 0 },
+          },
+        ],
+        maintenanceBps: 5_000,
+        positivePnlBps: 10_000,
+      },
+      sol: {
+        indexTicks: 6_740n,
+        nativeBalance: 20_000_000n,
+        tickSize: 100n,
+        baseLotsDecimals: 2,
+        maxGlobalBalance: 50_000_000_000_000n,
+        minMarginDiscountBps: 2_000,
+        maxMarginDiscountBps: 2_000,
+      },
+    },
+  },
+  { kind: "bps-grid", axis: "sol-index", stepBps: 100, endBps: -800 },
+);
+
+if ("json" in result) {
+  const replay = replayCollateralTwin(result.json);
+  if ("json" in replay) console.log(replay.report.summary, replay.origin);
+}
+```
+
+Store `result.json` as supplied. The versioned report uses decimal strings for big integers and orders grid rows as `[shockBpsOrNull, solIndexTicks]` from baseline to endpoint. Replay independently regenerates the grid and summaries, checks the exact report bytes and labels accepted results `replayed`. Reformatting, reordering and contradictory fields invalidate the report.
+
+The reference reaches equality at −500 BPS and first breaches at −600 BPS on this grid. The twin's cushion stays at 53,920 quote lots. Live funded-SOL eligibility remains gated.
 
 ## Design rule
 

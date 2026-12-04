@@ -2,6 +2,7 @@ import { computeMarginAtTicks } from "../phoenix/margin-math.js";
 import { PhoenixReadError } from "../phoenix/wire.js";
 import {
   buildGrid,
+  type ScenarioGrid,
   type ScenarioPrices,
   type StressAxis,
   type StressPath,
@@ -136,15 +137,29 @@ function priceRange(prices: readonly ScenarioPrices[]): StressRange {
   };
 }
 
-/** Evaluates the complete ordered price grid using the position-only Phoenix margin model. */
-export function reverseStress(
-  source: StressSource,
-  path: StressPath,
+export function stressFailure(error: unknown, pointIndex: number | null) {
+  if (error instanceof StressInputError)
+    return { status: error.status, reason: error.message, pointIndex };
+  if (
+    error instanceof PhoenixReadError &&
+    error.code === "unsupported-margin"
+  ) {
+    return {
+      status: "unsupported" as const,
+      reason: error.message,
+      pointIndex,
+    };
+  }
+  throw error;
+}
+
+export function scanStressGrid(
+  inputs: ControlledStressInputs,
+  { prices: grid, shockedPrices }: ScenarioGrid,
+  provenance: StressProvenance,
 ): ReverseStressResult {
   let pointIndex: number | null = null;
   try {
-    const { inputs, provenance } = resolveSource(source);
-    const { prices: grid, shockedPrices } = buildGrid(inputs, path);
     const [basePrices] = grid;
     if (!basePrices) throw new Error("stress grid is empty");
     pointIndex = 0;
@@ -228,14 +243,19 @@ export function reverseStress(
       };
     return { ...completed, status: "first-breach", firstBreach, previous };
   } catch (error) {
-    if (error instanceof StressInputError)
-      return { status: error.status, reason: error.message, pointIndex };
-    if (
-      error instanceof PhoenixReadError &&
-      error.code === "unsupported-margin"
-    ) {
-      return { status: "unsupported", reason: error.message, pointIndex };
-    }
-    throw error;
+    return stressFailure(error, pointIndex);
+  }
+}
+
+/** Evaluates the complete ordered price grid using the position-only Phoenix margin model. */
+export function reverseStress(
+  source: StressSource,
+  path: StressPath,
+): ReverseStressResult {
+  try {
+    const { inputs, provenance } = resolveSource(source);
+    return scanStressGrid(inputs, buildGrid(inputs, path), provenance);
+  } catch (error) {
+    return stressFailure(error, null);
   }
 }

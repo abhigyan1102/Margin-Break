@@ -5,6 +5,8 @@ import {
   readPhoenixBtcMarginBaseline,
   readPhoenixBtcSnapshot,
   reverseStress,
+  runCollateralTwin,
+  type CollateralTwinSource,
   type PhoenixBtcMarginBaseline,
 } from "../index.js";
 
@@ -356,6 +358,15 @@ describe("margin baseline SDK entry point with controlled chronology", () => {
       fetch: fetcher(),
     });
     expect(observed.account.sol.value).toBe(1000000000n);
+    expect(
+      runCollateralTwin(
+        {
+          kind: "observed",
+          snapshot: observed,
+        } as unknown as CollateralTwinSource,
+        { kind: "bps-grid", axis: "sol-index", endBps: -800, stepBps: 100 },
+      ),
+    ).toMatchObject({ status: "unsupported" });
     await expect(
       readPhoenixBtcMarginBaseline(authority, { fetch: fetcher() }),
     ).rejects.toMatchObject({

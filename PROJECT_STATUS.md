@@ -5,7 +5,8 @@
 - PR 01 merged as [`71e19fc29f4f48e932c50897d1aeecb38a2558bf`](https://github.com/abhigyan1102/Margin-Break/commit/71e19fc29f4f48e932c50897d1aeecb38a2558bf). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47316606340).
 - PR 02 ([PR #4](https://github.com/abhigyan1102/Margin-Break/pull/4)) merged as [`63ae0600304898574b37efc742fd0211aa1c5fd9`](https://github.com/abhigyan1102/Margin-Break/commit/63ae0600304898574b37efc742fd0211aa1c5fd9). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47321093950).
 - PR 03 ([PR #6](https://github.com/abhigyan1102/Margin-Break/pull/6)) merged as [`133d09984d169f6722fc1edb8b14fd534d12f99f`](https://github.com/abhigyan1102/Margin-Break/commit/133d09984d169f6722fc1edb8b14fd534d12f99f). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47330116923).
-- PR 04 ([issue #7](https://github.com/abhigyan1102/Margin-Break/issues/7)) adds deterministic reverse stress to the SDK and is ready for review.
+- PR 04 ([PR #8](https://github.com/abhigyan1102/Margin-Break/pull/8)) merged as [`51051c5853f42c1447b15a006a275770e206357b`](https://github.com/abhigyan1102/Margin-Break/commit/51051c5853f42c1447b15a006a275770e206357b). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47341271325).
+- PR 05 ([issue #9](https://github.com/abhigyan1102/Margin-Break/issues/9)) adds the controlled Collateral Twin and canonical replay. It is ready for review.
 - Deployment and transaction flows are outside this milestone. Keep the repository private until the founder approves otherwise.
 
 ## PR 02 evidence
@@ -83,6 +84,31 @@ The built SDK scanned 81 points using a controlled 0.1 SOL balance and 1 USDC, w
 
 The first breach is attributable to a 3,774,400 quote-lot reduction in discounted SOL collateral. All other signed contributions were constant. The sweep uses synthetic balances and establishes no mainnet positive-SOL result. The underlying [Phoenix margin documentation](https://docs.phoenix.trade/phoenix/margin-and-risk/margin-math) and PR 03 rounding references govern the shared valuation.
 
+## PR 05 Collateral Twin
+
+`runCollateralTwin` takes an explicitly controlled SOL-backed reference and a bounded downside SOL-index grid. The SDK preserves the signed BTC position, the exact signed virtual-quote entry basis, BTC mark, signed unsettled funding and all margin configuration. It adds the reference's already-discounted baseline SOL contribution to the original USDC quote lots in the hypothetical twin, setting the twin's SOL balance to absent. The shared scenario engine scans both legs using the same ordered shock. The twin has no SOL contribution, so the shock leaves all its valuation inputs constant. The SDK requires integer equality for baseline effective collateral, maintenance margin and cushion. A nonrepresentable twin, missing SOL, an already-breached baseline or unsupported evidence returns an explicit failure. A comparison with no strict reference breach returns `no-divergence`.
+
+The quote allocation is a controlled accounting counterfactual. The baseline SOL amount is already rounded by the model's native-unit and haircut floors and is added as a whole number of quote lots. Positive lamport dust can therefore add zero quote lots, while an absent or explicitly zero SOL balance cannot seed a reference. The live funded-SOL numerical gate and PR 03 order, freshness and reconciliation checks are intact. The independent QA sparse-tier regression now fails closed at input validation and has a second guard in the shared margin model. [Phoenix native SOL collateral](https://docs.phoenix.trade/sdk/native-sol-collateral)
+
+### Recomputable controlled example
+
+The [SDK example](README.md#compare-a-controlled-collateral-twin) uses a −33-lot BTC position, virtual quote entry basis 169,658,323, BTC mark 51,575 ticks, tick size 100, leverage 40, maintenance factor 50%, and unsettled funding of −31 quote lots. The reference has 1,642,197 USDC quote lots plus 20,000,000 lamports. The SOL price starts at 6,740 ticks with an 80% retained value. In this fixture, discounted SOL in quote lots is `floor(floor(20,000,000 × solIndexTicks × 100 / 10,000,000) × 8 / 10)`. BTC unrealized PnL is −539,177 quote lots and maintenance is `floor(ceil(170,197,500 / 40) / 2)`, or 2,127,469 quote lots.
+
+The built package exported and replayed a 2,131-byte canonical report for nine points, from 0 to −800 BPS in 100 BPS steps. Independent integer checks reproduced the following values.
+
+| Point                           | SOL index ticks | Reference cushion | USDC twin cushion |
+| ------------------------------- | --------------: | ----------------: | ----------------: |
+| Baseline                        |           6,740 |            53,920 |            53,920 |
+| Prior at −500 BPS               |           6,403 |                 0 |            53,920 |
+| First strict breach at −600 BPS |           6,336 |           −10,720 |            53,920 |
+| End at −800 BPS                 |           6,201 |           −32,320 |            53,920 |
+
+The reference and twin started with effective collateral of 2,181,389 and maintenance of 2,127,469 quote lots. The twin's original USDC plus the baseline SOL contribution is `1,642,197 + 1,078,400 = 2,720,597` quote lots. Only the controlled SOL reference crossed on this grid.
+
+### Export and replay
+
+Version 1 stores the model identifier, controlled/hypothetical provenance, assumptions, inputs, path, ordered `[shockBpsOrNull, solIndexTicks]` pairs and summary. Big integers are canonical decimal strings. Replay validates the inputs with the same SDK engine, regenerates the full report and requires exact canonical bytes. Reports with reordered rows, contradictory results, altered provenance, duplicate keys or reformatted JSON are rejected. A replay verifies arithmetic and format consistency. It does not authenticate who produced the controlled inputs or establish live or atomic parity.
+
 ## Milestones (IST)
 
 | Target | PRs                                                        | Evidence required                                                          |
@@ -97,4 +123,4 @@ Official deadline: Dec 9, 2026 at 02:30 IST. [Official rules](https://hackathons
 
 ## Critical gate and next assignment
 
-Review PR 04. Mainnet validation still needs a fully eligible ordered PR 03 baseline with a same-state independent Phoenix comparison. Positive-SOL numerical eligibility stays gated pending independently matched funded mainnet evidence. Scenario boundaries are hypothetical even when the starting baseline passed the ordered checks. PR 05 and execution flows are outside this review.
+Review PR 05. Mainnet validation still needs a fully eligible ordered PR 03 baseline with a same-state independent Phoenix comparison. Positive-SOL numerical eligibility remains gated pending independently matched funded mainnet evidence. The Collateral Twin remains controlled and its breach boundary is confined to the tested grid. PR 06 and execution flows are outside this review.
