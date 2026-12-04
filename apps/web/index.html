@@ -3,14 +3,344 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MarginBreak</title>
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f4f3eb" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://perp-api.phoenix.trade https://solana-rpc.publicnode.com; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>MarginBreak · Collateral Twin</title>
+    <link rel="icon" type="image/png" href="/src/assets/marginbreak.png" />
+    <meta
+      name="description"
+      content="Explore how collateral changes a BTC short’s maintenance cushion, then inspect public Phoenix trader state."
+    />
   </head>
   <body>
-    <main>
-      <h1>MarginBreak</h1>
-      <p>Liquidation risk analysis for Solana perpetual accounts.</p>
-      <p id="sdk-status" role="status"></p>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="#main" aria-label="MarginBreak home">
+          <span class="brand-mark" aria-hidden="true"
+            ><i></i><i></i><i></i
+          ></span>
+          MarginBreak
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="#twin-title" aria-current="page">Collateral Twin</a>
+          <a href="#wallet-title"
+            >Wallet lookup <span aria-hidden="true">↘</span></a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main class="shell" id="main" tabindex="-1">
+      <section class="intro" aria-labelledby="twin-title">
+        <div>
+          <p class="eyebrow">
+            <span class="mode-dot" aria-hidden="true"></span> Controlled
+            scenario
+          </p>
+          <h1 id="twin-title">
+            Collateral Twin<span class="title-period">.</span>
+          </h1>
+          <p class="intro-copy">
+            Same BTC short and equal starting cushion. Move the SOL index to
+            compare how each account holds up.
+          </p>
+        </div>
+        <dl class="fixed-context" id="fixed-context" hidden>
+          <div>
+            <dt>BTC mark · fixed</dt>
+            <dd id="btc-mark"></dd>
+          </div>
+          <div>
+            <dt>BTC position · both</dt>
+            <dd id="btc-position"></dd>
+          </div>
+        </dl>
+      </section>
+
+      <p class="panel fallback" id="demo-error" role="status" hidden>
+        The SDK could not verify the controlled scenario. Numerical results are
+        unavailable.
+      </p>
+
+      <div id="demo" class="demo-grid" hidden>
+        <section class="chart-panel" aria-labelledby="chart-title">
+          <div class="chart-header">
+            <div>
+              <h2 id="chart-title">Maintenance cushion</h2>
+              <p>USDC · Strict breach below zero.</p>
+            </div>
+            <div class="legend" aria-hidden="true">
+              <span><i class="key-reference"></i>SOL reference</span>
+              <span><i class="key-twin"></i>USDC twin</span>
+            </div>
+          </div>
+          <div class="chart-space" aria-hidden="true">
+            <canvas id="chart"></canvas>
+          </div>
+          <div class="scenario-control">
+            <div class="scenario-label">
+              <label for="shock">SOL index move</label>
+              <output id="shock-value" for="shock"></output>
+            </div>
+            <input
+              id="shock"
+              type="range"
+              min="0"
+              step="1"
+              aria-describedby="scenario-help"
+            />
+            <div class="range-ends" aria-hidden="true">
+              <span id="range-start"></span><span id="range-end"></span>
+            </div>
+            <p class="sr-only" id="scenario-help">
+              Arrow keys move one step on the verified grid. The BTC mark stays
+              fixed.
+            </p>
+          </div>
+        </section>
+
+        <div class="result-stack">
+          <section class="panel comparison" aria-labelledby="comparison-title">
+            <div class="panel-head">
+              <h2 id="comparison-title">At this shock</h2>
+              <span id="index-price" class="index-price"></span>
+            </div>
+            <dl
+              class="pair"
+              id="cushions"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <div>
+                <dt>
+                  <span
+                    class="case-dot case-reference"
+                    aria-hidden="true"
+                  ></span
+                  >SOL reference
+                </dt>
+                <dd id="reference-cushion"></dd>
+                <dd class="case-note" id="reference-state"></dd>
+              </div>
+              <div>
+                <dt>
+                  <span class="case-dot case-twin" aria-hidden="true"></span
+                  >USDC twin
+                </dt>
+                <dd id="twin-cushion"></dd>
+                <dd class="case-note">Hypothetical</dd>
+              </div>
+            </dl>
+            <div class="boundary" id="boundary">
+              <div>
+                <span>First strict breach</span
+                ><strong id="first-breach"></strong>
+              </div>
+              <div>
+                <span>Prior grid point</span><strong id="prior-point"></strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel top-up" aria-labelledby="topup-title">
+            <div class="panel-head">
+              <h2 id="topup-title">Minimum USDC top-up</h2>
+              <span class="hypothetical-label">Hypothetical</span>
+            </div>
+            <p class="topup-scope" id="topup-scope"></p>
+            <fieldset class="target-control" aria-describedby="topup-term-line">
+              <legend>Target cushion (USDC)</legend>
+              <div id="targets" class="target-options"></div>
+            </fieldset>
+            <p class="topup-terms" id="topup-term-line"></p>
+            <dl
+              class="topup-results"
+              id="topup-results"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <div>
+                <dt>SOL reference</dt>
+                <dd id="reference-topup"></dd>
+              </div>
+              <div>
+                <dt>USDC twin</dt>
+                <dd id="twin-topup"></dd>
+              </div>
+            </dl>
+            <p class="topup-proof" id="topup-proof"></p>
+          </section>
+        </div>
+
+        <details class="panel evidence">
+          <summary>Assumptions and exact units</summary>
+          <div class="evidence-body">
+            <div>
+              <h2>What stays fixed</h2>
+              <p id="fixed-detail"></p>
+              <p id="funding-detail"></p>
+              <p>
+                Both comparisons and their top-ups use canonical SDK replay. The
+                grid describes a controlled scenario.
+              </p>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <caption>
+                  Cushion by SOL index move, in USDC quote lots
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Index move</th>
+                    <th scope="col">SOL reference</th>
+                    <th scope="col">USDC twin</th>
+                  </tr>
+                </thead>
+                <tbody id="grid-rows"></tbody>
+              </table>
+              <p>One quote lot equals 0.000001 USDC.</p>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <section class="secondary" aria-labelledby="wallet-title">
+        <div class="secondary-header">
+          <p class="eyebrow">
+            <span class="live-dot" aria-hidden="true"></span> Public Phoenix
+            data
+          </p>
+          <h2 id="wallet-title">Wallet lookup</h2>
+          <p>
+            Inspect an existing public Solana address with a BTC cross-margin
+            account.
+          </p>
+        </div>
+        <div class="panel lookup-panel">
+          <form id="wallet-form" novalidate>
+            <label for="authority">Solana public address</label>
+            <div class="input-row">
+              <input
+                id="authority"
+                type="text"
+                inputmode="text"
+                autocapitalize="none"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="64"
+                placeholder="Enter a public address"
+                aria-describedby="lookup-help lookup-status"
+                required
+              />
+              <button class="primary-button" id="lookup-button" type="submit">
+                Look up address
+              </button>
+            </div>
+            <p class="field-help" id="lookup-help">
+              Lookup sends the public address to Phoenix. PublicNode receives an
+              address-free slot request. This page keeps the result in memory.
+            </p>
+          </form>
+          <p
+            id="lookup-status"
+            class="lookup-status"
+            role="status"
+            aria-atomic="true"
+          ></p>
+          <section
+            id="observation"
+            class="observed"
+            aria-labelledby="observation-title"
+            hidden
+          >
+            <div class="panel-head">
+              <h3 id="observation-title">Read-only observation</h3>
+              <span id="observed-address" class="monospace"></span>
+            </div>
+            <dl class="observation-fields" id="observed-fields"></dl>
+            <p class="field-help" id="observation-source"></p>
+            <div class="observed-actions">
+              <button
+                class="secondary-button"
+                id="check-eligibility"
+                type="button"
+              >
+                Check numerical eligibility
+              </button>
+              <button
+                class="secondary-button"
+                id="prepare-copy"
+                type="button"
+                aria-expanded="false"
+                aria-controls="copy-confirm"
+              >
+                Prepare copy
+              </button>
+              <button
+                class="secondary-button"
+                id="clear-observation"
+                type="button"
+              >
+                Clear observation
+              </button>
+            </div>
+            <div id="copy-confirm" class="copy-confirm" hidden>
+              <p id="copy-warning">
+                A public address and position can identify a trading account.
+                Confirm that you want to put both on your clipboard.
+              </p>
+              <div class="observed-actions">
+                <button
+                  class="primary-button"
+                  id="copy-observation"
+                  type="button"
+                  aria-describedby="copy-warning"
+                >
+                  Copy address and position
+                </button>
+                <button class="secondary-button" id="cancel-copy" type="button">
+                  Cancel
+                </button>
+              </div>
+            </div>
+            <p id="copy-status" class="field-help" role="status"></p>
+            <p
+              id="eligibility-status"
+              class="lookup-status"
+              role="status"
+              aria-atomic="true"
+            ></p>
+            <dl
+              class="observation-fields"
+              id="risk-fields"
+              aria-label="Checked numerical baseline"
+              hidden
+            ></dl>
+          </section>
+        </div>
+      </section>
+
+      <aside class="preview panel" aria-labelledby="preview-title">
+        <span class="preview-icon" aria-hidden="true">−</span>
+        <div>
+          <h2 id="preview-title">Transaction preview unavailable</h2>
+          <p>
+            The official Rise programs were absent on the checked Solana
+            testnets. The fixture search found no approved no-funds LiteSVM
+            checkpoint. No execution occurred.
+          </p>
+        </div>
+      </aside>
     </main>
+
+    <footer class="shell footer">
+      <span>MarginBreak</span><span>Phoenix data · SDK scenario models</span>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

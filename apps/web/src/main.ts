@@ -1,10 +1,14 @@
-import { sdkStage } from "@marginbreak/sdk";
+import "./style.css";
+import { mountDemo } from "./demo-view.js";
+import { element } from "./dom.js";
+import { mountWallet } from "./wallet-view.js";
 
-const status = document.querySelector("#sdk-status");
+mountWallet();
 
-if (!status) {
-  throw new Error("Missing SDK status element");
+try {
+  mountDemo();
+} catch {
+  element("demo").hidden = true;
+  element("fixed-context").hidden = true;
+  element("demo-error").hidden = false;
 }
-
-status.textContent =
-  "SDK stage: " + sdkStage + ". Risk analysis is not available yet.";

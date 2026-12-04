@@ -7,7 +7,9 @@
 - PR 03 ([PR #6](https://github.com/abhigyan1102/Margin-Break/pull/6)) merged as [`133d09984d169f6722fc1edb8b14fd534d12f99f`](https://github.com/abhigyan1102/Margin-Break/commit/133d09984d169f6722fc1edb8b14fd534d12f99f). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47330116923).
 - PR 04 ([PR #8](https://github.com/abhigyan1102/Margin-Break/pull/8)) merged as [`51051c5853f42c1447b15a006a275770e206357b`](https://github.com/abhigyan1102/Margin-Break/commit/51051c5853f42c1447b15a006a275770e206357b). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47341271325).
 - PR 05 ([PR #10](https://github.com/abhigyan1102/Margin-Break/pull/10)) merged as [`826acc4f85b449b6254f0ab602c6f8412b916e56`](https://github.com/abhigyan1102/Margin-Break/commit/826acc4f85b449b6254f0ab602c6f8412b916e56). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47380106821).
-- PR 06 ([issue #11](https://github.com/abhigyan1102/Margin-Break/issues/11)) adds exact hypothetical USDC top-up calculation and canonical replay. It is ready for review.
+- PR 06 ([PR #12](https://github.com/abhigyan1102/Margin-Break/pull/12)) merged as [`520dce51e642bb96b3b7d178a98026b470734018`](https://github.com/abhigyan1102/Margin-Break/commit/520dce51e642bb96b3b7d178a98026b470734018). [Main CI passed at that SHA](https://github.com/abhigyan1102/Margin-Break/actions/runs/47396156864).
+- PR 07 stopped at the audit. The checked testnets lacked the official Rise accounts and the fixture search found no approved no-funds LiteSVM checkpoint.
+- PR 08 ([issue #13](https://github.com/abhigyan1102/Margin-Break/issues/13)) adds the controlled Collateral Twin and read-only public lookup in `apps/web` for independent review.
 - Deployment and transaction flows are outside this milestone. Keep the repository private until the founder approves otherwise.
 
 ## PR 02 evidence
@@ -131,6 +133,20 @@ The built SDK replayed both legs of PR 05. Both retained the same −33 BTC lots
 
 Amounts are exact six-decimal quote lots. Both after cushions kept maintenance at 2,127,469 quote lots. The compiled package generated 4,804 and 4,612 bytes of canonical JSON for the two legs and reproduced each byte-for-byte on replay. The report carries source labels, normalized inputs and costs, ordered `[shockBpsOrNull, btcMarkTicks, solIndexTicksOrNull]` rows, and the proof summaries. Checked replay requires the independently SDK-issued baseline, so an exported report cannot recreate checked evidence by itself. Controlled replay verifies arithmetic and format consistency without authenticating the wallet assumptions or establishing mainnet parity.
 
+## PR 07 no-funds simulation audit
+
+On 5 December 2026 IST, read-only `getMultipleAccounts` checks returned HTTP 200 and null for all six checked Rise program or configuration addresses on Solana devnet at slot 529472117 and testnet at slot 472286798. The same addresses resolved on mainnet at slot 477472708. The public LiteSVM harness uses fixture keypairs and signed setup, including deposits. The available raw SDK account fixture contains a mainnet `PerpAssetMap`. The search did not locate a preloaded, approved checkpoint for a no-funds deposit simulation. There was no PR or runtime execution, decoded post-state, or BTC-preservation evidence. The web UI reports the preview as unavailable. [Rise v0.13.0 constants](https://github.com/Ellipsis-Labs/rise-public/blob/rise-ts-v0.13.0/ts/src/core/constants.ts), [Rise LiteSVM documentation](https://docs.phoenix.trade/sdk/litesvm-testing), [Solana simulation RPC](https://solana.com/developers/docs/rpc/http/simulatetransaction).
+
+## PR 08 web experience
+
+The controlled flow renders the existing SDK’s canonical Collateral Twin grid and replays each hypothetical top-up. Both legs start at +0.053920 USDC with a −0.0033 BTC short and a fixed $51,575.00 BTC mark. Only the SOL reference crosses below maintenance. Its prior point at −5% is exactly zero and the first strict breach at −6% has a −0.010720 USDC cushion. At a goal of 0.060000 USDC on the full grid, the SDK returns minimum credits of 0.092320 USDC for the reference and 0.006080 USDC for the twin. Setting a 0.100000 USDC target reports the reference as infeasible under the credit cap. The UI exposes the exact quote lots, cost and reserve assumptions, and controlled provenance.
+
+The lookup sends only the trader and TWAP address reads to Phoenix alongside public Phoenix market reads. The independent PublicNode RPC receives only an address-free processed slot request. The UI holds results in memory and requires a warning and confirmation to copy the address and position. A separate fresh SDK eligibility check is required before displaying numerical risk. The live funded-SOL gate applies. The production browser reached Phoenix and PublicNode using no keys. A genuinely empty public account returned HTTP 200 and the empty-state message. A separate previously observed candidate returned HTTP 200 on all Phoenix and slot reads, then failed the SDK freshness gate. A fresh numerical mainnet result remains unverified. [Phoenix trader state](https://docs.phoenix.trade/api/trader/get-trader-state), [PublicNode Solana RPC](https://solana.publicnode.com/).
+
+Fresh Chrome 158.0.8127.108 sessions exercised the locally served production build at 1440×920, 768×1024, 375×812 and 320×812. The slider and prior point fit the first viewport at all four widths without horizontal overflow. Keyboard checks covered the skip link, slider endpoints and equality, the infeasible top-up radio choice, the exact-unit table, form submission and copy confirmation with Escape. The mobile checks exercised touch controls. The controlled flow made no external requests.
+
+Separate browser fixture runs covered malformed, absent, empty, unsupported, stale, offline, HTTP 503, observed-only, incoherent, eligibility-approved and funded-SOL-gated inputs. The approved branch used an adapted redacted capture with controlled slots. The clipboard was instrumented to verify the explicit action. Eight axe WCAG 2.1 A/AA scans reported zero violations. Manual screen-reader and non-Chrome testing remain open. Frozen install, formatting, lint, typecheck, all 138 tests across 10 files, the production build and Git whitespace checks passed locally.
+
 ## Milestones (IST)
 
 | Target | PRs                                                        | Evidence required                                                          |
@@ -145,4 +161,4 @@ Official deadline: Dec 9, 2026 at 02:30 IST. [Official rules](https://hackathons
 
 ## Critical gate and next assignment
 
-Review PR 06. Mainnet validation still needs a fully eligible ordered baseline and an independent same-state Phoenix comparison. Positive-SOL numerical eligibility remains gated. The controlled Collateral Twin and top-up replays neither validate live funding terms nor demonstrate an executable action. PR 07 and transaction simulation are outside this review.
+Review PR 08 independently. Mainnet validation still needs a fully eligible ordered baseline and an independent same-state Phoenix comparison. Funded-SOL numerical eligibility remains gated and transaction preview remains unavailable. The controlled top-ups use hypothetical terms.
