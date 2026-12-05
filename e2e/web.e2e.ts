@@ -232,7 +232,7 @@ test.describe("320px mobile", () => {
   test("touch controls fit and funded SOL stays gated", async ({
     page,
     network,
-  }) => {
+  }, testInfo) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Collateral Twin" }).click();
     const layout = await page.evaluate(() => ({
@@ -245,6 +245,10 @@ test.describe("320px mobile", () => {
     expect(layout.width).toBe(320);
     expect(layout.scrollWidth).toBeLessThanOrEqual(320);
     expect(layout.prior).toBeLessThanOrEqual(layout.height);
+    await page.screenshot({
+      path: testInfo.outputPath("twin-mobile.png"),
+      fullPage: true,
+    });
     await page
       .getByRole("slider", { name: "SOL index move" })
       .tap({ position: { x: 4, y: 22 } });
@@ -258,6 +262,9 @@ test.describe("320px mobile", () => {
     expect(network.reads).toEqual([]);
 
     network.mode = "funded";
+    await page
+      .getByRole("link", { name: "Inspect a Phoenix account", exact: true })
+      .click();
     await input(page).fill(authority);
     await page.getByRole("button", { name: "Look up address" }).tap();
     await expect(page.locator("#eligibility-status")).toContainText(
@@ -367,10 +374,16 @@ test("observation, explicit copy, failed numerical check and reload", async ({
   await noRisk(page);
   await scanAccessibility(page);
   await prepare.click();
+  await page
+    .getByRole("link", { name: "Collateral Twin", exact: true })
+    .click();
   await page.getByRole("slider").focus();
   await page.keyboard.press("Home");
   network.mode = null;
   await page.reload();
+  await page
+    .getByRole("link", { name: "Inspect a Phoenix account", exact: true })
+    .click();
   await expect(input(page)).toHaveValue("");
   await expect(page.locator("#observed-fields")).toBeEmpty();
   await expect(page.locator("#copy-confirm")).toBeHidden();
@@ -412,7 +425,7 @@ function holdSlot(page: Page, network: Network) {
 test("old lookup and old numerical result cannot replace newer or cleared state", async ({
   page,
   network,
-}) => {
+}, testInfo) => {
   await page.goto("/");
   network.mode = "observe";
   const old = holdSlot(page, network);
@@ -441,12 +454,20 @@ test("old lookup and old numerical result cannot replace newer or cleared state"
   await expect(decision).toContainText(
     "No maintenance breach on the tested grid",
   );
+  await decision
+    .getByText("Contributors & exact units", { exact: true })
+    .click();
   await expect(decision.locator(".stress-attribution")).toContainText(
     "−$0.500000",
   );
   await expect(decision.locator(".buffer-result")).toContainText(
     "1.568750 USDC",
   );
+  await scanAccessibility(page);
+  await page.screenshot({
+    path: testInfo.outputPath("mock-account-checked.png"),
+    fullPage: true,
+  });
   const pending = holdSlot(page, network);
   await check.click();
   await pending.reached;
@@ -460,10 +481,10 @@ test("old lookup and old numerical result cannot replace newer or cleared state"
 test("fresh reported account evidence leads to a separate editable what-if when TWAP is stale", async ({
   page,
   network,
-}) => {
+}, testInfo) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Phoenix account risk",
+    "Inspect a Phoenix account",
   );
   expect(network.reads).toEqual([]);
   network.mode = "stale-order";
@@ -476,6 +497,10 @@ test("fresh reported account evidence leads to a separate editable what-if when 
   await expect(page.locator("#eligibility-status")).toContainText(
     "TWAP source slot is too old",
   );
+  await page.screenshot({
+    path: testInfo.outputPath("mock-account-stale.png"),
+    fullPage: true,
+  });
   await expect(page.locator("#observed-risk-fields")).toContainText(
     "10.00 USDC",
   );
@@ -487,14 +512,16 @@ test("fresh reported account evidence leads to a separate editable what-if when 
   await expect(page.locator("#what-if-title")).toBeFocused();
   const output = page.locator("#what-if-decision");
   const form = page.locator("#what-if-form");
-  const run = form.getByRole("button", { name: "Run hypothetical BTC stress" });
-  await expect(output).toBeHidden();
+  const run = form.getByRole("button", { name: "Recompute scenario" });
+  await expect(output).toBeVisible();
   const reads = network.reads.length;
   await run.click();
   await expect(output.locator(".stress-status")).toContainText(
     "First sampled maintenance breach at 2%",
   );
-  await expect(output.locator(".stress-summary")).toContainText("$1.833323");
+  await expect(output.locator(".stress-summary")).toContainText("$1.83");
+  await output.getByText("Contributors & exact units", { exact: true }).click();
+  await expect(output.locator(".stress-exact")).toContainText("$1.833323");
   await expect(output.locator(".stress-attribution")).toContainText(
     "Discounted BTC PnL",
   );
@@ -509,7 +536,8 @@ test("fresh reported account evidence leads to a separate editable what-if when 
   await expect(output.locator(".stress-status")).toHaveText(
     "No maintenance breach on the tested grid.",
   );
-  await expect(output.locator(".stress-summary")).toContainText("$27.333323");
+  await expect(output.locator(".stress-summary")).toContainText("$27.33");
+  await expect(output.locator(".stress-exact")).toContainText("$27.333323");
   await expect(output.locator(".stress-summary")).toContainText(
     "0% to −5% in 1% steps",
   );
@@ -523,4 +551,74 @@ test("fresh reported account evidence leads to a separate editable what-if when 
   expect(network.reads).toHaveLength(reads);
   await noRisk(page);
   await scanAccessibility(page);
+});
+
+test("risk workspace fits laptop, respects reduced motion and keeps inputs independent", async ({
+  page,
+  network,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(
+    page.getByRole("link", { name: "Inspect a Phoenix account", exact: true }),
+  ).toBeInViewport();
+  const scenario = page
+    .locator("nav")
+    .getByRole("link", { name: "Try a scenario", exact: true });
+  await expect(scenario).toBeInViewport();
+  await page.screenshot({ path: testInfo.outputPath("account-laptop.png") });
+  await scenario.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#what-if-title")).toBeFocused();
+  const form = page.locator("#what-if-form");
+  const output = page.locator("#what-if-decision");
+  await expect(output.locator(".decision-label")).toHaveText("Breach sampled");
+  await expect(output.locator(".decision-value")).toHaveText("−$15.40");
+  await expect(output.locator(".buffer-result")).toContainText(
+    "15.500844 USDC",
+  );
+  await expect(
+    form.getByRole("button", { name: "Recompute scenario" }),
+  ).toBeInViewport();
+  await expect(output.locator(".buffer-result")).toBeInViewport({ ratio: 1 });
+  expect(
+    await page
+      .locator('[data-workspace="what-if-title"]')
+      .evaluate((node) => getComputedStyle(node).animationName),
+  ).toBe("none");
+  await scanAccessibility(page);
+  await page.screenshot({
+    path: testInfo.outputPath("scenario-breach-laptop.png"),
+  });
+  await page.keyboard.press("Tab");
+  await expect(form.getByLabel("Starting collateral (USDC)")).toBeFocused();
+  await form.getByLabel("Starting collateral (USDC)").fill("30.00");
+  await form.getByLabel("BTC move (%)").fill("-5");
+  await expect(output).toBeHidden();
+  await form.getByRole("button", { name: "Recompute scenario" }).click();
+  await expect(output.locator(".decision-label")).toHaveText(
+    "No sampled breach",
+  );
+  await expect(output.locator(".decision-value")).toHaveText("$27.33");
+  await expect(output.locator(".buffer-result")).toContainText("0.000000 USDC");
+  await page.screenshot({
+    path: testInfo.outputPath("scenario-no-breach-laptop.png"),
+  });
+  await page.setViewportSize({ width: 320, height: 812 });
+  await expect(
+    page.getByRole("link", { name: "Inspect a Phoenix account", exact: true }),
+  ).toBeVisible();
+  await expect(form.getByLabel("Starting collateral (USDC)")).toHaveValue(
+    "30.00",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await scanAccessibility(page);
+  await page.screenshot({
+    path: testInfo.outputPath("scenario-mobile.png"),
+    fullPage: true,
+  });
+  expect(network.reads).toEqual([]);
 });

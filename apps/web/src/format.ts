@@ -39,3 +39,12 @@ export function tickUsd(
 export function lotCount(value: bigint): string {
   return fixed(value, 0);
 }
+
+/** Display-only rounding to cents, half away from zero; exact lots remain available. */
+export function money(lots: bigint): string {
+  const absolute = lots < 0n ? -lots : lots;
+  if (absolute > 0n && absolute < 10_000n)
+    return (lots < 0n ? "−" : "") + "<$0.01";
+  const cents = (absolute + 5_000n) / 10_000n;
+  return (lots < 0n ? "−" : "") + "$" + fixed(cents, 2);
+}

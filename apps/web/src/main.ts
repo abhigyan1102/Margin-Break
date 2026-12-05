@@ -4,6 +4,9 @@ import { element } from "./dom.js";
 import { mountWhatIf } from "./risk-view.js";
 import { mountWallet } from "./wallet-view.js";
 
+import { mountWorkspace } from "./workspace.js";
+
+mountWorkspace();
 mountWallet();
 mountWhatIf();
 
