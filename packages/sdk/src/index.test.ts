@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PhoenixReadError, readPhoenixBtcSnapshot, sdkStage } from "./index.js";
+import {
+  PhoenixReadError,
+  readPhoenixBtcSnapshot,
+  readPhoenixBtcTraderObservation,
+  sdkStage,
+} from "./index.js";
 
 const authority = "11111111111111111111111111111111";
 const paths = {
@@ -196,6 +201,46 @@ function fixture(
     return response ?? Response.json(data[name]);
   });
 }
+
+describe("Phoenix-reported trader observation", () => {
+  it("returns reported precision and read provenance without querying order or market evidence", async () => {
+    const fetch = fixture({
+      twap: new Error("Must not query TWAP for the observation"),
+    });
+    const result = await readPhoenixBtcTraderObservation(authority, { fetch });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({
+      account: {
+        position: { baseLots: -33n },
+        usdc: { value: 9007199254740993n, decimals: 6 },
+        phoenixMargin: {
+          effectiveCollateral: { value: 1234n, decimals: 6, ui: "0.001234" },
+        },
+      },
+      evidence: {
+        kind: "phoenix-reported",
+        trader: { slot: 999n, slotIndex: 3 },
+        reference: { slot: 1000n, commitment: "processed" },
+      },
+    });
+    expect(result.evidence.trader.readAtMs).toBeGreaterThanOrEqual(
+      result.evidence.trader.startedAtMs,
+    );
+  });
+
+  it("withholds observations when the trader is stale or the processed slot is unavailable", async () => {
+    const stale = syntheticResponses();
+    stale.trader.slot = 900;
+    await expect(
+      readPhoenixBtcTraderObservation(authority, { fetch: fixture({}, stale) }),
+    ).rejects.toMatchObject({ code: "stale", source: "trader" });
+    await expect(
+      readPhoenixBtcTraderObservation(authority, {
+        fetch: fixture({ rpc: new Response(null, { status: 503 }) }),
+      }),
+    ).rejects.toMatchObject({ code: "unavailable", source: "Solana getSlot" });
+  });
+});
 
 describe("public Phoenix snapshot entry point with synthetic inputs", () => {
   it("preserves numeric wire tokens and separates read clocks, source slots and price types", async () => {

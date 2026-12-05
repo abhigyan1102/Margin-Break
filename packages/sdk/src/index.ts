@@ -1,10 +1,12 @@
 export {
   readPhoenixBtcMarginBaseline,
   readPhoenixBtcSnapshot,
+  readPhoenixBtcTraderObservation,
 } from "./phoenix/read.js";
 export type {
   PhoenixBtcMarginBaseline,
   PhoenixBtcSnapshot,
+  PhoenixBtcTraderObservation,
   PhoenixReadOptions,
 } from "./phoenix/read.js";
 export { PhoenixReadError } from "./phoenix/wire.js";
