@@ -22,7 +22,9 @@ pnpm build
 node scripts/serve-web.mjs
 ```
 
-Open [the local demo](http://127.0.0.1:4197/). Focus **SOL index move**, press Home, and step right five times to reach equality. Step right once more for the first sampled breach. In **Minimum USDC top-up**, use the `0.060000` USDC target and expand **Assumptions and exact units** for the exact lot table and terms.
+Open [the local account workspace](http://127.0.0.1:4197/). A supported public BTC cross-margin account shows Phoenix-reported risk, signed position lots, balances and read provenance. Select **Run account BTC stress** to check fresh order and price evidence. The **separate hypothetical what-if** accepts editable USDC collateral and a BTC move and runs without wallet data.
+
+Open [the Collateral Twin example](http://127.0.0.1:4197/#twin-title) to compare collateral assets. Focus **SOL index move**, press Home, and step right five times to reach equality. Step right once more for the first sampled breach. In **Minimum USDC top-up**, use the `0.060000` USDC target and expand **Assumptions and exact units** for the exact lot table and terms.
 
 For an external TypeScript consumer, follow the [packed SDK install guide](packages/sdk/README.md#install-and-run) and run the [controlled example](packages/sdk/docs/controlled-twin.ts). `pnpm sdk:smoke` packs the package, installs it in a separate temporary project, and verifies the typed import and replay.
 

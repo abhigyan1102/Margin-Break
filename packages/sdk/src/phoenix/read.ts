@@ -90,11 +90,7 @@ function assertFresh(
   }
 }
 
-async function readSnapshot(
-  authority: string,
-  options: PhoenixReadOptions,
-  bracket: boolean,
-) {
+function traderEndpoint(authority: string) {
   if (!isSolanaAddress(authority)) {
     throw new PhoenixReadError(
       "invalid-authority",
@@ -102,9 +98,84 @@ async function readSnapshot(
       "expected a base58-encoded 32-byte Solana address",
     );
   }
+  return `${phoenixOrigin}/v1/trader/state/${authority}?traderPdaIndex=0`;
+}
 
+async function readSlotReference(fetcher: typeof globalThis.fetch) {
+  // getSlot uses a JSON-RPC POST envelope. The method only reads chain state.
+  const reference = await read(fetcher, solanaRpc, "Solana getSlot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "getSlot",
+      params: [{ commitment: "processed" }],
+    }),
+  });
+  const rpc = new Wire("Solana getSlot");
+  const response = rpc.object(reference.value, "JSON-RPC response");
+  if (response.error !== undefined) {
+    throw new PhoenixReadError(
+      "unavailable",
+      rpc.source,
+      "RPC returned an error",
+    );
+  }
+  if (response.jsonrpc !== "2.0" || response.id !== "1")
+    rpc.invalid("JSON-RPC response identity");
+  return {
+    ...reference.timing,
+    slot: rpc.slot(response.result, "getSlot result"),
+    commitment: "processed" as const,
+  };
+}
+
+/** Reads Phoenix-reported account fields without constructing numerical margin inputs. */
+export async function readPhoenixBtcTraderObservation(
+  authority: string,
+  options: PhoenixReadOptions = {},
+) {
+  const url = traderEndpoint(authority);
   const fetcher = options.fetch ?? globalThis.fetch;
-  const traderUrl = `${phoenixOrigin}/v1/trader/state/${authority}?traderPdaIndex=0`;
+  const trader = await read(fetcher, url, "trader", {}, true);
+  const state = traderState(trader.value, authority, "trader");
+  if (state.sol.decimals !== 9) {
+    throw new PhoenixReadError(
+      "invalid-response",
+      "trader",
+      "expected native SOL precision",
+    );
+  }
+  const reference = await readSlotReference(fetcher);
+  assertFresh(state.slot, reference.slot, maxStateAgeSlots, "trader");
+  return {
+    authority,
+    account: {
+      position: state.position,
+      usdc: { value: state.usdcQuoteLots, decimals: 6 as const },
+      sol: { value: state.sol.balance, decimals: state.sol.decimals },
+      phoenixMargin: state.phoenixMargin,
+    },
+    evidence: {
+      kind: "phoenix-reported" as const,
+      trader: {
+        ...trader.timing,
+        slot: state.slot,
+        slotIndex: state.slotIndex,
+      },
+      reference,
+    },
+  };
+}
+
+async function readSnapshot(
+  authority: string,
+  options: PhoenixReadOptions,
+  bracket: boolean,
+) {
+  const traderUrl = traderEndpoint(authority);
+  const fetcher = options.fetch ?? globalThis.fetch;
   const trader = await read(fetcher, traderUrl, "trader", {}, true);
   const state = traderState(trader.value, authority, "trader");
 
@@ -159,29 +230,8 @@ async function readSnapshot(
           ...closing.timing,
         };
 
-  // getSlot uses a JSON-RPC POST envelope. The method only reads chain state.
-  const reference = await read(fetcher, solanaRpc, "Solana getSlot", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "getSlot",
-      params: [{ commitment: "processed" }],
-    }),
-  });
-  const rpc: Wire = new Wire("Solana getSlot");
-  const response = rpc.object(reference.value, "JSON-RPC response");
-  if (response.error !== undefined) {
-    throw new PhoenixReadError(
-      "unavailable",
-      rpc.source,
-      "RPC returned an error",
-    );
-  }
-  if (response.jsonrpc !== "2.0" || response.id !== "1")
-    rpc.invalid("JSON-RPC response identity");
-  const referenceSlot = rpc.slot(response.result, "getSlot result");
+  const reference = await readSlotReference(fetcher);
+  const referenceSlot = reference.slot;
 
   assertFresh(state.slot, referenceSlot, maxStateAgeSlots, "trader");
   assertFresh(orderSlot, referenceSlot, maxStateAgeSlots, "TWAP");
@@ -255,11 +305,7 @@ async function readSnapshot(
       btcMark: mark.timing,
       collateralRegistry: registry.timing,
       solCollateralIndex: sol.timing,
-      reference: {
-        ...reference.timing,
-        slot: referenceSlot,
-        commitment: "processed" as const,
-      },
+      reference,
     },
   };
   if (closingTrader !== null)
@@ -310,4 +356,8 @@ export type PhoenixBtcMarginBaseline = Awaited<
 
 export type PhoenixBtcSnapshot = Awaited<
   ReturnType<typeof readPhoenixBtcSnapshot>
+>;
+
+export type PhoenixBtcTraderObservation = Awaited<
+  ReturnType<typeof readPhoenixBtcTraderObservation>
 >;

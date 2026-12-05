@@ -15,7 +15,7 @@ const path = {
   endBps: -800,
 } as const;
 
-function controlledPortfolio(): ControlledStressInputs {
+export function controlledPortfolio(): ControlledStressInputs {
   return {
     usdcQuoteLots: 1_642_197n,
     baseLots: -33n,

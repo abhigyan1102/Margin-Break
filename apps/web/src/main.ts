@@ -1,9 +1,11 @@
 import "./style.css";
 import { mountDemo } from "./demo-view.js";
 import { element } from "./dom.js";
+import { mountWhatIf } from "./risk-view.js";
 import { mountWallet } from "./wallet-view.js";
 
 mountWallet();
+mountWhatIf();
 
 try {
   mountDemo();

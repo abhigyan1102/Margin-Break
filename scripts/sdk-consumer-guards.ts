@@ -2,6 +2,7 @@ import {
   PhoenixReadError,
   readPhoenixBtcMarginBaseline,
   readPhoenixBtcSnapshot,
+  readPhoenixBtcTraderObservation,
   replayCollateralTwin,
   type PhoenixReadOptions,
 } from "@marginbreak/sdk";
@@ -12,7 +13,11 @@ const options: PhoenixReadOptions = {
     throw new Error("The smoke test must stay offline");
   },
 };
-for (const read of [readPhoenixBtcSnapshot, readPhoenixBtcMarginBaseline]) {
+for (const read of [
+  readPhoenixBtcTraderObservation,
+  readPhoenixBtcSnapshot,
+  readPhoenixBtcMarginBaseline,
+]) {
   try {
     await read("invalid-address", options);
     throw new Error("The invalid authority was accepted");

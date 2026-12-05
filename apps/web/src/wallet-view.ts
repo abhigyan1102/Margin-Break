@@ -1,23 +1,26 @@
 import {
   readPhoenixBtcMarginBaseline,
-  type PhoenixBtcSnapshot,
+  type PhoenixBtcTraderObservation,
 } from "@marginbreak/sdk";
 import { descriptionList, element, setText } from "./dom.js";
 import { fixed, lotCount, quote } from "./format.js";
 import { canCheckNumerical, lookupNotice, observeWallet } from "./lookup.js";
 import { publicRead } from "./public-read.js";
+import { renderDecision, reportedUsdc, stressPlan } from "./risk-view.js";
 
 export function mountWallet() {
   const form = element<HTMLFormElement>("wallet-form");
   const address = element<HTMLInputElement>("authority");
   const lookup = element<HTMLButtonElement>("lookup-button");
-  const check = element<HTMLButtonElement>("check-eligibility");
+  const check = element<HTMLFormElement>("account-check");
+  const checkFields = element<HTMLFieldSetElement>("account-fields");
+  const decision = element("account-decision");
   const observation = element("observation");
   const risk = element("risk-fields");
   const prepareCopy = element<HTMLButtonElement>("prepare-copy");
   const copy = element<HTMLButtonElement>("copy-observation");
   const copyConfirm = element("copy-confirm");
-  let snapshot: PhoenixBtcSnapshot | undefined;
+  let snapshot: PhoenixBtcTraderObservation | undefined;
   let revision = 0;
 
   function closeCopy(focus = false) {
@@ -26,13 +29,22 @@ export function mountWallet() {
     if (focus) prepareCopy.focus();
   }
 
+  function clearDecision() {
+    risk.hidden = true;
+    risk.replaceChildren();
+    decision.hidden = true;
+    decision
+      .querySelectorAll("dl, .stress-status")
+      .forEach((group) => group.replaceChildren());
+  }
+
   function reset() {
     revision += 1;
     snapshot = undefined;
     observation.hidden = true;
-    risk.hidden = true;
-    risk.replaceChildren();
+    clearDecision();
     element("observed-fields").replaceChildren();
+    element("observed-risk-fields").replaceChildren();
     setText("observed-address", "");
     setText("observation-source", "");
     setText("copy-status", "");
@@ -42,7 +54,8 @@ export function mountWallet() {
     address.removeAttribute("aria-invalid");
     lookup.disabled = false;
     lookup.textContent = "Look up address";
-    check.disabled = false;
+    check.reset();
+    checkFields.disabled = false;
     form.removeAttribute("aria-busy");
   }
 
@@ -86,14 +99,7 @@ export function mountWallet() {
     setText("lookup-status", "Phoenix observation received.");
     setText("observed-address", key);
     descriptionList(element("observed-fields"), [
-      [
-        "BTC position",
-        fixed(
-          account.position.baseLots,
-          snapshot.btcMarket.baseLotsDecimals,
-          4,
-        ) + " BTC",
-      ],
+      ["BTC position", lotCount(account.position.baseLots) + " BTC base lots"],
       [
         "USDC balance",
         fixed(account.usdc.value, account.usdc.decimals) + " USDC",
@@ -103,6 +109,23 @@ export function mountWallet() {
         fixed(account.sol.value, account.sol.decimals, 2) + " SOL",
       ],
       ["Trader slot", lotCount(evidence.trader.slot)],
+      [
+        "Client read at (UTC)",
+        new Date(evidence.trader.readAtMs).toISOString(),
+      ],
+      ["Processed slot reference", lotCount(evidence.reference.slot)],
+    ]);
+    descriptionList(element("observed-risk-fields"), [
+      [
+        "Effective collateral",
+        reportedUsdc(account.phoenixMargin.effectiveCollateral),
+      ],
+      [
+        "Maintenance margin",
+        reportedUsdc(account.phoenixMargin.maintenanceMargin),
+      ],
+      ["Unrealized PnL", reportedUsdc(account.phoenixMargin.unrealizedPnl)],
+      ["Reported risk state", account.phoenixMargin.riskState],
     ]);
     setText(
       "observation-source",
@@ -113,27 +136,46 @@ export function mountWallet() {
     setText(
       "eligibility-status",
       eligibleToCheck
-        ? "Numerical results require a fresh SDK eligibility check."
+        ? "Account stress requires a fresh SDK eligibility check."
         : "Numerical baseline unavailable. Live funded SOL remains gated.",
     );
     observation.hidden = false;
   });
 
-  check.addEventListener("click", async () => {
+  check.addEventListener("input", () => {
+    clearDecision();
+    setText(
+      "eligibility-status",
+      "Inputs changed. Run account stress to check fresh evidence.",
+    );
+  });
+  check.addEventListener("submit", async (event) => {
+    event.preventDefault();
     if (!snapshot || !canCheckNumerical(snapshot)) return;
     const current = revision;
-    check.disabled = true;
-    risk.hidden = true;
-    risk.replaceChildren();
+    const authority = snapshot.authority;
+    clearDecision();
+    let plan: ReturnType<typeof stressPlan>;
+    try {
+      plan = stressPlan(new FormData(check));
+    } catch (error) {
+      setText(
+        "eligibility-status",
+        error instanceof Error ? error.message : "Invalid scenario inputs.",
+      );
+      return;
+    }
+    checkFields.disabled = true;
     setText(
       "eligibility-status",
       "Checking fresh trader, order and price evidence…",
     );
     try {
-      const baseline = await readPhoenixBtcMarginBaseline(snapshot.authority, {
+      const baseline = await readPhoenixBtcMarginBaseline(authority, {
         fetch: publicRead,
       });
       if (current !== revision) return;
+      renderDecision(decision, { kind: "checked-baseline", baseline }, plan);
       descriptionList(risk, [
         [
           "Effective collateral",
@@ -157,10 +199,14 @@ export function mountWallet() {
       );
     } catch (error) {
       if (current !== revision) return;
+      clearDecision();
       const notice = lookupNotice(error, navigator.onLine);
-      setText("eligibility-status", notice.title + ". " + notice.detail);
+      setText(
+        "eligibility-status",
+        "Account stress unavailable. " + notice.title + ". " + notice.detail,
+      );
     } finally {
-      if (current === revision) check.disabled = false;
+      if (current === revision) checkFields.disabled = false;
     }
   });
 
@@ -178,16 +224,12 @@ export function mountWallet() {
   copy.addEventListener("click", async () => {
     if (!snapshot || copyConfirm.hidden) return;
     const current = revision;
-    const position = fixed(
-      snapshot.account.position.baseLots,
-      snapshot.btcMarket.baseLotsDecimals,
-      4,
-    );
+    const position = lotCount(snapshot.account.position.baseLots);
     const text =
       snapshot.authority +
       "\nBTC position: " +
       position +
-      " BTC\nPhoenix trader slot: " +
+      " BTC base lots\nPhoenix trader slot: " +
       snapshot.evidence.trader.slot;
     closeCopy(true);
     try {

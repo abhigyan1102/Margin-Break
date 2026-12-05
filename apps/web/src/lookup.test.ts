@@ -1,4 +1,7 @@
-import { PhoenixReadError, type PhoenixBtcSnapshot } from "@marginbreak/sdk";
+import {
+  PhoenixReadError,
+  type PhoenixBtcTraderObservation,
+} from "@marginbreak/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { canCheckNumerical, lookupNotice, observeWallet } from "./lookup.js";
 
@@ -49,8 +52,12 @@ describe("read-only wallet lookup", () => {
   );
 
   it("keeps a successful observation distinct from a numerical check and gates funded SOL", async () => {
-    const funded = { account: { sol: { value: 1n } } } as PhoenixBtcSnapshot;
-    const unfunded = { account: { sol: { value: 0n } } } as PhoenixBtcSnapshot;
+    const funded = {
+      account: { sol: { value: 1n } },
+    } as PhoenixBtcTraderObservation;
+    const unfunded = {
+      account: { sol: { value: 0n } },
+    } as PhoenixBtcTraderObservation;
     const read = vi.fn().mockResolvedValue(funded);
     const result = await observeWallet(" public ", () => true, read);
     expect(read).toHaveBeenCalledWith("public");

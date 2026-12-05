@@ -13,6 +13,7 @@ type Mode =
   | "empty"
   | "unsupported"
   | "stale"
+  | "stale-order"
   | "service"
   | "rpc"
   | "offline"
@@ -25,12 +26,12 @@ interface Network {
   pauseSlot?: Pause;
 }
 
-const localOrigin = "http://127.0.0.1:4197";
 const phoenix = "https://perp-api.phoenix.trade";
 const slotProvider = "https://solana-rpc.publicnode.com";
 
 const test = base.extend<{ network: Network }>({
-  network: async ({ context }, use) => {
+  network: async ({ context, baseURL: localOrigin }, use) => {
+    if (!localOrigin) throw new Error("Local test origin is required");
     const network: Network = { mode: null, reads: [] };
     const blocked: string[] = [];
     let bracketReads = 0;
@@ -108,7 +109,12 @@ const test = base.extend<{ network: Network }>({
         return json({
           authority: address,
           traderPdaIndex: 0,
-          slot: network.mode === "eligible" ? 1001 : 999,
+          slot:
+            network.mode === "eligible"
+              ? 1001
+              : network.mode === "stale-order"
+                ? 899
+                : 999,
           accounts: [],
         });
       }
@@ -144,6 +150,7 @@ async function lookup(page: Page, address = authority) {
 async function noRisk(page: Page) {
   await expect(page.locator("#risk-fields")).toBeHidden();
   await expect(page.locator("#risk-fields")).toBeEmpty();
+  await expect(page.locator("#account-decision")).toBeHidden();
 }
 
 async function scanAccessibility(page: Page) {
@@ -187,6 +194,10 @@ test("desktop keyboard, exact grid and delivery headers", async ({
   await page.keyboard.press("Enter");
   await expect(page.locator("#main")).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(input(page)).toBeFocused();
+  await page.getByRole("link", { name: "Collateral Twin" }).click();
+  await expect(page.locator("#twin-title")).toBeFocused();
+  await page.keyboard.press("Tab");
   const slider = page.getByRole("slider", { name: "SOL index move" });
   await expect(slider).toBeFocused();
   await page.keyboard.press("Home");
@@ -223,6 +234,7 @@ test.describe("320px mobile", () => {
     network,
   }) => {
     await page.goto("/");
+    await page.getByRole("link", { name: "Collateral Twin" }).click();
     const layout = await page.evaluate(() => ({
       width: innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
@@ -252,7 +264,7 @@ test.describe("320px mobile", () => {
       "Live funded SOL remains gated",
     );
     await expect(
-      page.getByRole("button", { name: "Check numerical eligibility" }),
+      page.getByRole("button", { name: "Run account BTC stress" }),
     ).toBeHidden();
     await noRisk(page);
   });
@@ -313,11 +325,17 @@ test("observation, explicit copy, failed numerical check and reload", async ({
   network.mode = "observe";
   await lookup(page);
   await expect(page.locator("#observed-fields dd")).toHaveText([
-    "−0.0001 BTC",
+    "−1 BTC base lots",
     "10.000000 USDC",
     "0.00 SOL",
     "1,000",
+    /\d{4}-\d{2}-\d{2}T/,
+    "1,003",
   ]);
+  await expect(page.locator("#observed-risk-fields")).toContainText(
+    "10.00 USDC",
+  );
+  await expect(page.locator("#observed-risk-fields")).toContainText("healthy");
   await expect(page.locator("#lookup-help")).toContainText(
     "PublicNode receives an address-free slot request",
   );
@@ -339,12 +357,10 @@ test("observation, explicit copy, failed numerical check and reload", async ({
     "Address and position copied.",
   );
   expect(copied).toEqual([
-    `${authority}\nBTC position: −0.0001 BTC\nPhoenix trader slot: 1000`,
+    `${authority}\nBTC position: −1 BTC base lots\nPhoenix trader slot: 1000`,
   ]);
 
-  await page
-    .getByRole("button", { name: "Check numerical eligibility" })
-    .click();
+  await page.getByRole("button", { name: "Run account BTC stress" }).click();
   await expect(page.locator("#eligibility-status")).toContainText(
     "Numerical baseline unavailable",
   );
@@ -413,10 +429,24 @@ test("old lookup and old numerical result cannot replace newer or cleared state"
 
   network.mode = "eligible";
   const check = page.getByRole("button", {
-    name: "Check numerical eligibility",
+    name: "Run account BTC stress",
   });
+  await page
+    .locator("#account-check")
+    .getByLabel("Target cushion (USDC)")
+    .fill("12.00");
   await check.click();
   await expect(page.locator("#risk-fields")).toContainText("+10.937500 USDC");
+  const decision = page.locator("#account-decision");
+  await expect(decision).toContainText(
+    "No maintenance breach on the tested grid",
+  );
+  await expect(decision.locator(".stress-attribution")).toContainText(
+    "−$0.500000",
+  );
+  await expect(decision.locator(".buffer-result")).toContainText(
+    "1.568750 USDC",
+  );
   const pending = holdSlot(page, network);
   await check.click();
   await pending.reached;
@@ -425,4 +455,72 @@ test("old lookup and old numerical result cannot replace newer or cleared state"
   await expect(input(page)).toHaveValue("");
   await expect(page.locator("#observation")).toBeHidden();
   await noRisk(page);
+});
+
+test("fresh reported account evidence leads to a separate editable what-if when TWAP is stale", async ({
+  page,
+  network,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Phoenix account risk",
+  );
+  expect(network.reads).toEqual([]);
+  network.mode = "stale-order";
+  await lookup(page);
+  await expect(
+    page.getByRole("heading", { name: "Phoenix-reported risk" }),
+  ).toBeVisible();
+  expect(network.reads).toEqual([`/v1/trader/state/${authority}`, "getSlot"]);
+  await page.getByRole("button", { name: "Run account BTC stress" }).click();
+  await expect(page.locator("#eligibility-status")).toContainText(
+    "TWAP source slot is too old",
+  );
+  await expect(page.locator("#observed-risk-fields")).toContainText(
+    "10.00 USDC",
+  );
+  await noRisk(page);
+
+  await page
+    .getByRole("link", { name: "Open a separate hypothetical what-if" })
+    .click();
+  await expect(page.locator("#what-if-title")).toBeFocused();
+  const output = page.locator("#what-if-decision");
+  const form = page.locator("#what-if-form");
+  const run = form.getByRole("button", { name: "Run hypothetical BTC stress" });
+  await expect(output).toBeHidden();
+  const reads = network.reads.length;
+  await run.click();
+  await expect(output.locator(".stress-status")).toContainText(
+    "First sampled maintenance breach at 2%",
+  );
+  await expect(output.locator(".stress-summary")).toContainText("$1.833323");
+  await expect(output.locator(".stress-attribution")).toContainText(
+    "Discounted BTC PnL",
+  );
+  await expect(output.locator(".buffer-result")).toContainText(
+    "15.500844 USDC",
+  );
+
+  await form.getByLabel("Starting collateral (USDC)").fill("30.00");
+  await form.getByLabel("BTC move (%)").fill("-5");
+  await expect(output).toBeHidden();
+  await run.click();
+  await expect(output.locator(".stress-status")).toHaveText(
+    "No maintenance breach on the tested grid.",
+  );
+  await expect(output.locator(".stress-summary")).toContainText("$27.333323");
+  await expect(output.locator(".stress-summary")).toContainText(
+    "0% to −5% in 1% steps",
+  );
+  await expect(output.locator(".buffer-result")).toContainText("0.000000 USDC");
+  await form.getByLabel("Starting collateral (USDC)").fill("1e2");
+  await run.click();
+  await expect(page.locator("#what-if-error")).toContainText(
+    "up to six decimal places",
+  );
+  await expect(output).toBeHidden();
+  expect(network.reads).toHaveLength(reads);
+  await noRisk(page);
+  await scanAccessibility(page);
 });
