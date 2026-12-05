@@ -1,7 +1,7 @@
 import {
   PhoenixReadError,
-  readPhoenixBtcSnapshot,
-  type PhoenixBtcSnapshot,
+  readPhoenixBtcTraderObservation,
+  type PhoenixBtcTraderObservation,
 } from "@marginbreak/sdk";
 import { publicRead } from "./public-read.js";
 
@@ -12,7 +12,10 @@ export interface LookupNotice {
 }
 
 export type LookupOutcome =
-  | { readonly kind: "observed"; readonly snapshot: PhoenixBtcSnapshot }
+  | {
+      readonly kind: "observed";
+      readonly snapshot: PhoenixBtcTraderObservation;
+    }
   | { readonly kind: "error"; readonly notice: LookupNotice };
 
 export function lookupNotice(error: unknown, online: boolean): LookupNotice {
@@ -44,7 +47,10 @@ export function lookupNotice(error: unknown, online: boolean): LookupNotice {
     case "stale":
       return {
         title: "Phoenix data is stale",
-        detail: "Wait for fresh source data and try the lookup again.",
+        detail:
+          error instanceof PhoenixReadError && error.source === "TWAP"
+            ? "The TWAP source slot is too old for account stress. You can still inspect the separate observation above."
+            : "Wait for fresh source data and try again.",
       };
     case "incoherent":
     case "margin-mismatch":
@@ -81,7 +87,7 @@ export async function observeWallet(
   address: string,
   online: () => boolean,
   read = (authority: string) =>
-    readPhoenixBtcSnapshot(authority, { fetch: publicRead }),
+    readPhoenixBtcTraderObservation(authority, { fetch: publicRead }),
 ): Promise<LookupOutcome> {
   const authority = address.trim();
   if (!authority) {
@@ -101,6 +107,6 @@ export async function observeWallet(
   }
 }
 
-export function canCheckNumerical(snapshot: PhoenixBtcSnapshot) {
+export function canCheckNumerical(snapshot: PhoenixBtcTraderObservation) {
   return snapshot.account.sol.value === 0n;
 }

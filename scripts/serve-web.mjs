@@ -35,4 +35,4 @@ createServer((request, response) => {
       "Content-Length": body.length,
     })
     .end(request.method === "HEAD" ? undefined : body);
-}).listen(4197, "127.0.0.1");
+}).listen(Number(env.MARGINBREAK_WEB_PORT ?? 4197), "127.0.0.1");

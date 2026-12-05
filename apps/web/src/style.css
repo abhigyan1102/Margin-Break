@@ -212,7 +212,8 @@ nav a:hover {
   background: #26735f;
 }
 
-h1 {
+h1,
+.intro h2 {
   margin-top: 0.3rem;
   font-size: clamp(3.05rem, 7.6vw, 6.25rem);
   font-weight: 650;
@@ -615,6 +616,7 @@ td {
   gap: 1rem 2rem;
   margin-top: var(--section-gap);
 }
+.secondary-header h1,
 .secondary-header h2 {
   margin-top: 0.32rem;
   font-size: clamp(1.84rem, 3.7vw, 3.15rem);
@@ -631,6 +633,56 @@ td {
   margin-bottom: 0.34rem;
   font-weight: 650;
   font-size: 0.9rem;
+}
+.scenario-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.scenario-form legend {
+  padding: 0;
+  font-weight: 650;
+}
+.scenario-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: 0.65rem;
+  margin: 0.65rem 0;
+}
+.scenario-inputs label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.scenario-inputs input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  font-family: var(--mono);
+}
+.scenario-form,
+.scenario-decision,
+.scenario-handoff,
+.scenario-heading {
+  margin-top: 1rem;
+}
+.scenario-heading {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.scenario-decision {
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+.stress-status {
+  margin-top: 0.35rem;
+  font-weight: 650;
+}
+.scenario-handoff a {
+  display: inline-block;
+  padding-block: 0.48rem;
+  font-weight: 650;
 }
 .input-row {
   display: grid;
@@ -875,7 +927,7 @@ td {
   .intro {
     padding-block: 0.85rem 0.65rem;
   }
-  h1 {
+  .intro h2 {
     font-size: 2.55rem;
   }
   .chart-panel {

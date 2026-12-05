@@ -27,24 +27,278 @@
           MarginBreak
         </a>
         <nav aria-label="Main navigation">
-          <a href="#twin-title" aria-current="page">Collateral Twin</a>
-          <a href="#wallet-title"
-            >Wallet lookup <span aria-hidden="true">↘</span></a
-          >
+          <a href="#wallet-title">Account risk</a>
+          <a href="#twin-title">Collateral Twin</a>
         </nav>
       </div>
     </header>
 
     <main class="shell" id="main" tabindex="-1">
+      <section
+        class="secondary account-workspace"
+        aria-labelledby="wallet-title"
+      >
+        <div class="secondary-header">
+          <p class="eyebrow">
+            <span class="live-dot" aria-hidden="true"></span> Public Phoenix
+            data
+          </p>
+          <h1 id="wallet-title">Phoenix account risk</h1>
+          <p>
+            Inspect a public BTC cross-margin account, then test how a BTC price
+            move could change its maintenance cushion.
+          </p>
+        </div>
+        <div class="panel lookup-panel">
+          <form id="wallet-form" novalidate>
+            <label for="authority">Solana public address</label>
+            <div class="input-row">
+              <input
+                id="authority"
+                type="text"
+                inputmode="text"
+                autocapitalize="none"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="64"
+                placeholder="Enter a public address"
+                aria-describedby="lookup-help lookup-status"
+                required
+              />
+              <button class="primary-button" id="lookup-button" type="submit">
+                Look up address
+              </button>
+            </div>
+            <p class="field-help" id="lookup-help">
+              Lookup sends the public address to Phoenix. PublicNode receives an
+              address-free slot request. This page keeps the result in memory.
+            </p>
+          </form>
+          <p
+            id="lookup-status"
+            class="lookup-status"
+            role="status"
+            aria-atomic="true"
+          ></p>
+          <section
+            id="observation"
+            class="observed"
+            aria-labelledby="observation-title"
+            hidden
+          >
+            <div class="panel-head">
+              <h3 id="observation-title">Read-only observation</h3>
+              <span id="observed-address" class="monospace"></span>
+            </div>
+            <dl class="observation-fields" id="observed-fields"></dl>
+            <p class="field-help" id="observation-source"></p>
+            <h4 class="scenario-heading" id="reported-risk-title">
+              Phoenix-reported risk
+            </h4>
+            <p class="field-help">
+              These values come from the trader response. Account stress
+              requires separate price and order evidence.
+            </p>
+            <dl
+              class="observation-fields"
+              id="observed-risk-fields"
+              aria-labelledby="reported-risk-title"
+            ></dl>
+            <div class="observed-actions">
+              <button
+                class="secondary-button"
+                id="prepare-copy"
+                type="button"
+                aria-expanded="false"
+                aria-controls="copy-confirm"
+              >
+                Prepare copy
+              </button>
+              <button
+                class="secondary-button"
+                id="clear-observation"
+                type="button"
+              >
+                Clear observation
+              </button>
+            </div>
+            <div id="copy-confirm" class="copy-confirm" hidden>
+              <p id="copy-warning">
+                A public address and position can identify a trading account.
+                Confirm that you want to put both on your clipboard.
+              </p>
+              <div class="observed-actions">
+                <button
+                  class="primary-button"
+                  id="copy-observation"
+                  type="button"
+                  aria-describedby="copy-warning"
+                >
+                  Copy address and position
+                </button>
+                <button class="secondary-button" id="cancel-copy" type="button">
+                  Cancel
+                </button>
+              </div>
+            </div>
+            <p id="copy-status" class="field-help" role="status"></p>
+            <form id="account-check" class="scenario-form" hidden novalidate>
+              <fieldset id="account-fields">
+                <legend>Test this account</legend>
+                <div class="scenario-inputs">
+                  <label
+                    >BTC move (%)
+                    <input name="shock" type="text" value="10" inputmode="text"
+                  /></label>
+                  <label
+                    >Target cushion (USDC)
+                    <input
+                      name="target"
+                      type="text"
+                      value="0.10"
+                      inputmode="decimal"
+                  /></label>
+                  <label
+                    >Assumed budget (USDC)
+                    <input
+                      name="budget"
+                      type="text"
+                      value="10.00"
+                      inputmode="decimal"
+                  /></label>
+                </div>
+                <button class="primary-button" type="submit">
+                  Run account BTC stress
+                </button>
+              </fieldset>
+              <p class="field-help">
+                Each run checks fresh account evidence. Use a negative move for
+                falling BTC. The hypothetical buffer assumes zero fees and
+                reserve, with credit capped by the entered budget.
+              </p>
+            </form>
+            <p
+              id="eligibility-status"
+              class="lookup-status"
+              role="status"
+              aria-atomic="true"
+            ></p>
+            <dl
+              class="observation-fields"
+              id="risk-fields"
+              aria-label="Checked numerical baseline"
+              hidden
+            ></dl>
+            <section
+              id="account-decision"
+              class="scenario-decision"
+              aria-label="Checked account BTC scenario"
+              hidden
+            >
+              <h4 class="scenario-heading">Checked account BTC scenario</h4>
+              <p class="stress-status" role="status"></p>
+              <dl class="observation-fields stress-summary"></dl>
+              <h5 class="scenario-heading">
+                Cushion contributors at the highlighted point
+              </h5>
+              <p class="field-help">
+                Dollar values use $1 per USDC. Each value is a signed
+                contribution to cushion.
+              </p>
+              <dl class="observation-fields stress-attribution"></dl>
+              <dl class="observation-fields buffer-result"></dl>
+            </section>
+          </section>
+          <p class="scenario-handoff">
+            <a href="#what-if-title">Open a separate hypothetical what-if</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="secondary" aria-labelledby="what-if-title">
+        <div class="secondary-header">
+          <p class="eyebrow">Hypothetical workspace</p>
+          <h2 id="what-if-title" tabindex="-1">What if BTC moves?</h2>
+          <p>
+            Use an independent, controlled BTC short with editable USDC
+            collateral and price shock. It does not use a wallet or replace
+            account analysis.
+          </p>
+        </div>
+        <div class="panel lookup-panel">
+          <form id="what-if-form" class="scenario-form" novalidate>
+            <div class="scenario-inputs">
+              <label
+                >Starting collateral (USDC)
+                <input
+                  name="collateral"
+                  type="text"
+                  value="4.50"
+                  inputmode="decimal"
+              /></label>
+              <label
+                >BTC move (%)
+                <input name="shock" type="text" value="10" inputmode="text"
+              /></label>
+              <label
+                >Target cushion (USDC)
+                <input
+                  name="target"
+                  type="text"
+                  value="0.10"
+                  inputmode="decimal"
+              /></label>
+              <label
+                >Assumed budget (USDC)
+                <input
+                  name="budget"
+                  type="text"
+                  value="20.00"
+                  inputmode="decimal"
+              /></label>
+            </div>
+            <button class="primary-button" type="submit">
+              Run hypothetical BTC stress
+            </button>
+            <p class="field-help">
+              Controlled short of 0.0033 BTC with a starting mark of $51,575,
+              fixed entry and funding, and zero SOL collateral. The buffer
+              assumes zero fees and reserve, with credit capped by the entered
+              budget.
+            </p>
+          </form>
+          <p id="what-if-error" class="lookup-status" role="status"></p>
+          <section
+            id="what-if-decision"
+            class="scenario-decision"
+            aria-label="Hypothetical BTC scenario"
+            hidden
+          >
+            <h3 class="scenario-heading">Hypothetical BTC scenario</h3>
+            <p class="stress-status" role="status"></p>
+            <dl class="observation-fields stress-summary"></dl>
+            <h4 class="scenario-heading">
+              Cushion contributors at the highlighted point
+            </h4>
+            <p class="field-help">
+              Dollar values use $1 per USDC. Each value is a signed contribution
+              to cushion.
+            </p>
+            <dl class="observation-fields stress-attribution"></dl>
+            <dl class="observation-fields buffer-result"></dl>
+          </section>
+        </div>
+      </section>
+
       <section class="intro" aria-labelledby="twin-title">
         <div>
           <p class="eyebrow">
             <span class="mode-dot" aria-hidden="true"></span> Controlled
             scenario
           </p>
-          <h1 id="twin-title">
+          <h2 id="twin-title" tabindex="-1">
             Collateral Twin<span class="title-period">.</span>
-          </h1>
+          </h2>
           <p class="intro-copy">
             Same BTC short and equal starting cushion. Move the SOL index to
             compare how each account holds up.
@@ -208,122 +462,6 @@
           </div>
         </details>
       </div>
-
-      <section class="secondary" aria-labelledby="wallet-title">
-        <div class="secondary-header">
-          <p class="eyebrow">
-            <span class="live-dot" aria-hidden="true"></span> Public Phoenix
-            data
-          </p>
-          <h2 id="wallet-title">Wallet lookup</h2>
-          <p>
-            Inspect an existing public Solana address with a BTC cross-margin
-            account.
-          </p>
-        </div>
-        <div class="panel lookup-panel">
-          <form id="wallet-form" novalidate>
-            <label for="authority">Solana public address</label>
-            <div class="input-row">
-              <input
-                id="authority"
-                type="text"
-                inputmode="text"
-                autocapitalize="none"
-                autocomplete="off"
-                spellcheck="false"
-                maxlength="64"
-                placeholder="Enter a public address"
-                aria-describedby="lookup-help lookup-status"
-                required
-              />
-              <button class="primary-button" id="lookup-button" type="submit">
-                Look up address
-              </button>
-            </div>
-            <p class="field-help" id="lookup-help">
-              Lookup sends the public address to Phoenix. PublicNode receives an
-              address-free slot request. This page keeps the result in memory.
-            </p>
-          </form>
-          <p
-            id="lookup-status"
-            class="lookup-status"
-            role="status"
-            aria-atomic="true"
-          ></p>
-          <section
-            id="observation"
-            class="observed"
-            aria-labelledby="observation-title"
-            hidden
-          >
-            <div class="panel-head">
-              <h3 id="observation-title">Read-only observation</h3>
-              <span id="observed-address" class="monospace"></span>
-            </div>
-            <dl class="observation-fields" id="observed-fields"></dl>
-            <p class="field-help" id="observation-source"></p>
-            <div class="observed-actions">
-              <button
-                class="secondary-button"
-                id="check-eligibility"
-                type="button"
-              >
-                Check numerical eligibility
-              </button>
-              <button
-                class="secondary-button"
-                id="prepare-copy"
-                type="button"
-                aria-expanded="false"
-                aria-controls="copy-confirm"
-              >
-                Prepare copy
-              </button>
-              <button
-                class="secondary-button"
-                id="clear-observation"
-                type="button"
-              >
-                Clear observation
-              </button>
-            </div>
-            <div id="copy-confirm" class="copy-confirm" hidden>
-              <p id="copy-warning">
-                A public address and position can identify a trading account.
-                Confirm that you want to put both on your clipboard.
-              </p>
-              <div class="observed-actions">
-                <button
-                  class="primary-button"
-                  id="copy-observation"
-                  type="button"
-                  aria-describedby="copy-warning"
-                >
-                  Copy address and position
-                </button>
-                <button class="secondary-button" id="cancel-copy" type="button">
-                  Cancel
-                </button>
-              </div>
-            </div>
-            <p id="copy-status" class="field-help" role="status"></p>
-            <p
-              id="eligibility-status"
-              class="lookup-status"
-              role="status"
-              aria-atomic="true"
-            ></p>
-            <dl
-              class="observation-fields"
-              id="risk-fields"
-              aria-label="Checked numerical baseline"
-              hidden
-            ></dl>
-          </section>
-        </div>
-      </section>
 
       <aside class="preview panel" aria-labelledby="preview-title">
         <span class="preview-icon" aria-hidden="true">−</span>

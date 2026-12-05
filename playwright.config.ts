@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { env } from "node:process";
+
+const baseURL = `http://127.0.0.1:${env.MARGINBREAK_WEB_PORT ?? 4197}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -6,7 +9,7 @@ export default defineConfig({
   reporter: "line",
   forbidOnly: true,
   use: {
-    baseURL: "http://127.0.0.1:4197",
+    baseURL,
     channel: "chromium",
     viewport: { width: 1440, height: 920 },
     serviceWorkers: "block",
@@ -16,7 +19,7 @@ export default defineConfig({
   },
   webServer: {
     command: "node scripts/serve-web.mjs",
-    url: "http://127.0.0.1:4197/",
+    url: baseURL + "/",
     reuseExistingServer: false,
   },
 });
