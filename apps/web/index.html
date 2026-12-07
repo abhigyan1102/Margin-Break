@@ -269,10 +269,17 @@
                 </div>
                 <div class="decision-body">
                   <dl class="observation-fields stress-summary"></dl>
-                  <div class="stress-plot" aria-hidden="true"></div>
-                  <p class="field-help plot-caption">
-                    Sampled BTC path · dashed line is zero cushion. Lines join
-                    samples, not a continuous liquidation threshold.
+                  <div
+                    class="stress-plot"
+                    role="slider"
+                    tabindex="0"
+                    aria-label="Inspect sampled BTC cushion"
+                    hidden
+                  ></div>
+                  <p class="field-help plot-caption" hidden>
+                    <strong class="plot-readout"></strong>
+                    Dashed line: zero cushion. Connected samples, not a
+                    continuous threshold.
                   </p>
                   <details class="decision-detail">
                     <summary>Contributors &amp; exact units</summary>
@@ -398,10 +405,17 @@
               </div>
               <div class="decision-body">
                 <dl class="observation-fields stress-summary"></dl>
-                <div class="stress-plot" aria-hidden="true"></div>
-                <p class="field-help plot-caption">
-                  Sampled BTC path · dashed line is zero cushion. Lines join
-                  samples, not a continuous liquidation threshold.
+                <div
+                  class="stress-plot"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="Inspect sampled BTC cushion"
+                  hidden
+                ></div>
+                <p class="field-help plot-caption" hidden>
+                  <strong class="plot-readout"></strong>
+                  Dashed line: zero cushion. Connected samples, not a continuous
+                  threshold.
                 </p>
                 <details class="decision-detail">
                   <summary>Contributors &amp; exact units</summary>
@@ -466,15 +480,28 @@
             <div class="chart-header">
               <div>
                 <h2 id="chart-title">Maintenance cushion</h2>
-                <p>USDC · Strict breach below zero.</p>
+                <p>USDC · Dashed zero = maintenance</p>
               </div>
               <div class="legend" aria-hidden="true">
-                <span><i class="key-reference"></i>SOL reference</span>
-                <span><i class="key-twin"></i>USDC twin</span>
+                <span
+                  ><i class="key-reference"></i>SOL reference
+                  <strong id="plot-reference"></strong
+                ></span>
+                <span
+                  ><i class="key-twin"></i>USDC twin
+                  <strong id="plot-twin"></strong
+                ></span>
               </div>
             </div>
-            <div class="chart-space" aria-hidden="true">
-              <canvas id="chart"></canvas>
+            <div
+              class="chart-space"
+              id="twin-plot"
+              role="slider"
+              tabindex="0"
+              aria-label="Inspect sampled SOL cushions"
+              aria-describedby="plot-breach scenario-help"
+            >
+              <canvas id="chart" aria-hidden="true"></canvas>
             </div>
             <div class="scenario-control">
               <div class="scenario-label">
@@ -488,12 +515,10 @@
                 step="1"
                 aria-describedby="scenario-help"
               />
-              <div class="range-ends" aria-hidden="true">
-                <span id="range-start"></span><span id="range-end"></span>
-              </div>
+              <p class="plot-breach" id="plot-breach"></p>
               <p class="sr-only" id="scenario-help">
-                Arrow keys move one step on the verified grid. The BTC mark
-                stays fixed.
+                Hover or tap the plot, or use the arrow keys to move one sample.
+                The BTC mark stays fixed.
               </p>
             </div>
           </section>

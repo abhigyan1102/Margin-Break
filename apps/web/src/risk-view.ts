@@ -68,7 +68,11 @@ export function renderDecision(
   contributors.replaceChildren();
   buffer.replaceChildren();
   group(".stress-exact").replaceChildren();
-  group(".stress-plot").replaceChildren();
+  const plot = group(".stress-plot");
+  const caption = group(".plot-caption");
+  plot.hidden = true;
+  caption.hidden = true;
+  plot.replaceChildren();
   group(".decision-label").textContent = "";
   group(".decision-value").textContent = "";
   panel.hidden = false;
@@ -107,8 +111,10 @@ export function renderDecision(
   group(".decision-value").textContent = money(
     result.worst.margin.maintenanceBufferQuoteLots,
   );
-  renderStressPlot(group(".stress-plot"), samples);
   const point = result.firstBreach ?? result.worst;
+  plot.hidden = false;
+  caption.hidden = false;
+  renderStressPlot(plot, samples, point.index, group(".plot-readout"));
   const { tickSize, baseLotsDecimals } =
     result.assumptions.inputsAtBaseline.btc;
   const mark = tickUsd(point.btcMarkTicks, tickSize, baseLotsDecimals);

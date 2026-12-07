@@ -198,8 +198,28 @@ test("desktop keyboard, exact grid and delivery headers", async ({
   await page.getByRole("link", { name: "Collateral Twin" }).click();
   await expect(page.locator("#twin-title")).toBeFocused();
   await page.keyboard.press("Tab");
+  const plot = page.getByRole("slider", {
+    name: "Inspect sampled SOL cushions",
+  });
+  await expect(plot).toBeFocused();
+  await plot.press("ArrowLeft");
+  await expect(plot).toHaveAttribute("aria-valuetext", /−5%.*At equality/);
+  await expect(page.locator("#plot-reference")).toHaveText("0.000000");
+  await expect(page.locator("#plot-twin")).toHaveText("+0.053920");
+  const plotWidth = await plot.evaluate((node) => node.clientWidth);
+  await plot.hover({ position: { x: 66 + ((plotWidth - 79) * 6) / 8, y: 20 } });
+  await expect(plot).toHaveAttribute(
+    "aria-valuetext",
+    /−6%.*Below maintenance/,
+  );
+  await expect(page.locator("#plot-reference")).toHaveText("−0.010720");
+  await expect(page.locator("#plot-breach")).toHaveText(
+    "First sampled breach: −6%",
+  );
+  await page.keyboard.press("Tab");
   const slider = page.getByRole("slider", { name: "SOL index move" });
   await expect(slider).toBeFocused();
+  await expect(slider).toHaveValue("6");
   await page.keyboard.press("Home");
   await expect(page.locator("#reference-cushion")).toHaveText("+0.053920");
   await expect(page.locator("#twin-cushion")).toHaveText("+0.053920");
@@ -245,6 +265,21 @@ test.describe("320px mobile", () => {
     expect(layout.width).toBe(320);
     expect(layout.scrollWidth).toBeLessThanOrEqual(320);
     expect(layout.prior).toBeLessThanOrEqual(layout.height);
+    const plot = page.getByRole("slider", {
+      name: "Inspect sampled SOL cushions",
+    });
+    const width = await plot.evaluate((node) => node.clientWidth);
+    await plot.tap({ position: { x: 53 + ((width - 66) * 5) / 8, y: 24 } });
+    await expect(page.locator("#reference-state")).toHaveText("At equality");
+    await expect(page.locator("#plot-reference")).toHaveText("0.000000");
+    await plot.tap({ position: { x: 53 + ((width - 66) * 6) / 8, y: 24 } });
+    await expect(page.locator("#reference-state")).toHaveText(
+      "Below maintenance",
+    );
+    await expect(page.locator("#plot-reference")).toHaveText("−0.010720");
+    await expect(
+      page.getByRole("slider", { name: "SOL index move" }),
+    ).toHaveValue("6");
     await page.screenshot({
       path: testInfo.outputPath("twin-mobile.png"),
       fullPage: true,
@@ -377,7 +412,7 @@ test("observation, explicit copy, failed numerical check and reload", async ({
   await page
     .getByRole("link", { name: "Collateral Twin", exact: true })
     .click();
-  await page.getByRole("slider").focus();
+  await page.getByRole("slider", { name: "SOL index move" }).focus();
   await page.keyboard.press("Home");
   network.mode = null;
   await page.reload();
@@ -593,6 +628,23 @@ test("risk workspace fits laptop, respects reduced motion and keeps inputs indep
   });
   await page.keyboard.press("Tab");
   await expect(form.getByLabel("Starting collateral (USDC)")).toBeFocused();
+  const probe = output.getByRole("slider", {
+    name: "Inspect sampled BTC cushion",
+  });
+  await expect(probe).toHaveAttribute("aria-valuenow", "2");
+  await probe.press("Home");
+  await expect(output.locator(".plot-readout")).toHaveText(
+    "0% BTC · +1.833323 USDC · Above maintenance.",
+  );
+  await probe.press("ArrowRight");
+  await expect(output.locator(".plot-readout")).toHaveText(
+    "+1% BTC · +0.109238 USDC · Above maintenance.",
+  );
+  await probe.press("End");
+  await expect(output.locator(".plot-readout")).toHaveText(
+    "+10% BTC · −15.400844 USDC · Below maintenance.",
+  );
+  await expect(output.locator(".decision-value")).toHaveText("−$15.40");
   await form.getByLabel("Starting collateral (USDC)").fill("30.00");
   await form.getByLabel("BTC move (%)").fill("-5");
   await expect(output).toBeHidden();

@@ -1,4 +1,5 @@
-import { bps, money } from "./format.js";
+import { bindChartProbe } from "./chart-probe.js";
+import { bps, money, quote } from "./format.js";
 
 export interface PlotPoint {
   shockBps: number;
@@ -11,16 +12,20 @@ const observers = new WeakMap<HTMLElement, ResizeObserver>();
 export function renderStressPlot(
   container: HTMLElement,
   points: readonly PlotPoint[],
+  initialIndex: number,
+  readout: HTMLElement,
 ) {
   observers.get(container)?.disconnect();
+  const bounds = (width: number) => [62, width - 10] as const;
+  let selected = initialIndex;
   function draw() {
     const width = container.clientWidth;
     const height = container.clientHeight;
     if (width < 1 || height < 1) return;
-    const left = 62;
-    const right = width - 10;
+    const [left, right] = bounds(width);
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     const top = points.reduce((a, p) => (p.cushion > a ? p.cushion : a), 0n);
     const bottom = points.reduce((a, p) => (p.cushion < a ? p.cushion : a), 0n);
@@ -58,6 +63,7 @@ export function renderStressPlot(
       label(money(top), left - 8, 20, "end");
     if (bottom !== 0n && top !== bottom && y(bottom) - y(0n) >= 16)
       label(money(bottom), left - 8, height - 26, "end");
+    line(x(selected), 8, x(selected), height - 22, "plot-probe");
     const curve = document.createElementNS(ns, "polyline");
     curve.setAttribute(
       "points",
@@ -69,7 +75,8 @@ export function renderStressPlot(
       const dot = document.createElementNS(ns, "circle");
       dot.setAttribute("cx", String(x(i)));
       dot.setAttribute("cy", String(y(p.cushion)));
-      dot.setAttribute("r", "3");
+      dot.setAttribute("r", i === selected ? "5.5" : "3");
+      if (i === selected) dot.setAttribute("class", "plot-active-dot");
       svg.append(dot);
     });
     const first = points[0];
@@ -83,5 +90,24 @@ export function renderStressPlot(
   const observer = new ResizeObserver(draw);
   observers.set(container, observer);
   observer.observe(container);
-  draw();
+
+  function select(index: number) {
+    const point = points[index];
+    if (!point) return;
+    selected = index;
+    const shift = (point.shockBps > 0 ? "+" : "") + bps(point.shockBps);
+    const state =
+      point.cushion < 0n
+        ? "Below maintenance"
+        : point.cushion === 0n
+          ? "At equality"
+          : "Above maintenance";
+    const value = `${shift} BTC · ${quote(point.cushion, true)} USDC · ${state}`;
+    container.setAttribute("aria-valuenow", String(index));
+    container.setAttribute("aria-valuetext", value);
+    readout.textContent = value + ". ";
+    draw();
+  }
+  bindChartProbe(container, points.length, bounds, () => selected, select);
+  select(initialIndex);
 }
