@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#f4f3eb" />
+    <meta name="theme-color" content="#151517" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; connect-src 'self' https://perp-api.phoenix.trade https://solana-rpc.publicnode.com; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
@@ -21,9 +21,7 @@
     <header class="site-header">
       <div class="shell header-inner">
         <a class="brand" href="#main" aria-label="MarginBreak home">
-          <span class="brand-mark" aria-hidden="true"
-            ><i></i><i></i><i></i
-          ></span>
+          <span class="brand-mark" aria-hidden="true"></span>
           MarginBreak
         </a>
         <nav aria-label="Main navigation">
@@ -37,7 +35,7 @@
       </div>
     </header>
 
-    <main class="shell" id="main" tabindex="-1">
+    <main id="main" tabindex="-1">
       <section
         class="secondary account-workspace workspace"
         data-workspace="wallet-title"
@@ -50,8 +48,7 @@
           </p>
           <h1 id="wallet-title" tabindex="-1">Inspect a Phoenix account</h1>
           <p>
-            Read public collateral and positions. Run account stress only when
-            the SDK can validate the evidence.
+            See your BTC position, collateral, and reported risk on Phoenix.
           </p>
         </div>
         <div class="panel lookup-panel account-layout">
@@ -87,48 +84,8 @@
               role="status"
               aria-atomic="true"
             ></p>
-            <div class="account-guide">
-              <h2>Observation first. Evidence before risk.</h2>
-              <p>BTC cross margin · subaccount 0 · USDC / SOL.</p>
-              <p>
-                Fresh trader values can be useful even when price or order
-                evidence blocks a numerical baseline.
-              </p>
-              <a class="secondary-button" href="#what-if-title"
-                >Try a scenario</a
-              >
-              <p class="field-help">
-                Independent hypothetical inputs. No account data is carried
-                over.
-              </p>
-            </div>
           </div>
           <div class="account-results">
-            <div class="account-empty">
-              <span class="empty-symbol" aria-hidden="true">↗</span>
-              <h2>Your account, with its evidence.</h2>
-              <p>
-                Start with a public address. Collateral, signed BTC position and
-                Phoenix-reported risk appear here after a successful read.
-              </p>
-              <dl class="empty-steps">
-                <div>
-                  <dt>Observe</dt>
-                  <dd>Source, read time and slot</dd>
-                </div>
-                <div>
-                  <dt>Validate</dt>
-                  <dd>Fresh price and order evidence</dd>
-                </div>
-                <div>
-                  <dt>Explore</dt>
-                  <dd>Hypothetical BTC stress, when supported</dd>
-                </div>
-              </dl>
-              <p class="field-help">
-                No wallet connection. No signing. No execution.
-              </p>
-            </div>
             <section
               id="observation"
               class="observed"
@@ -309,6 +266,26 @@
             <a href="#what-if-title">Open a separate hypothetical what-if</a>
           </p>
         </div>
+        <section class="twin-feature" aria-labelledby="twin-feature-title">
+          <div class="twin-feature-copy">
+            <p>Collateral Twin</p>
+            <h2 id="twin-feature-title">Same short.<br />Different cushion.</h2>
+            <p>
+              Hold BTC steady and move only the SOL index in a controlled
+              comparison.
+            </p>
+            <a class="primary-button" href="#twin-title"
+              >Compare SOL and USDC <span aria-hidden="true">→</span></a
+            >
+          </div>
+          <img
+            src="/src/assets/collateral-study.jpg"
+            width="1440"
+            height="960"
+            alt=""
+            decoding="async"
+          />
+        </section>
       </section>
 
       <section
@@ -319,10 +296,20 @@
       >
         <div class="secondary-header">
           <p class="eyebrow">Controlled hypothetical · no execution</p>
-          <h2 id="what-if-title" tabindex="-1">BTC risk workspace</h2>
+          <div class="candle-title-row">
+            <h2 id="what-if-title" tabindex="-1">BTC risk workspace</h2>
+            <button
+              class="secondary-button candle-toggle"
+              id="btc-candle-toggle"
+              type="button"
+              aria-pressed="false"
+              aria-controls="btc-candle-panel"
+            >
+              Candles
+            </button>
+          </div>
           <p>
-            Change collateral or BTC price. Compare the cushion and the
-            hypothetical credit needed across the sampled path.
+            See how a BTC move changes the cushion and hypothetical USDC buffer.
           </p>
         </div>
         <div class="panel lookup-panel what-if-layout">
@@ -377,6 +364,7 @@
             <p class="field-help" id="scenario-edit-status" role="status"></p>
           </div>
           <div class="scenario-results">
+            <div id="btc-candle-mount"></div>
             <div class="decision-empty" id="decision-empty">
               <h3>Ready to recompute</h3>
               <p>
@@ -450,9 +438,19 @@
               <span class="mode-dot" aria-hidden="true"></span> Controlled
               scenario
             </p>
-            <h2 id="twin-title" tabindex="-1">
-              Collateral Twin<span class="title-period">.</span>
-            </h2>
+            <div class="candle-title-row">
+              <h2 id="twin-title" tabindex="-1">Collateral Twin</h2>
+              <button
+                id="candle-toggle"
+                class="secondary-button candle-toggle"
+                type="button"
+                aria-pressed="false"
+                aria-controls="candle-panel"
+                hidden
+              >
+                Candles
+              </button>
+            </div>
             <p class="intro-copy">
               Same BTC short and equal starting cushion. Move the SOL index to
               compare how each account holds up.
@@ -474,6 +472,8 @@
           The SDK could not verify the controlled scenario. Numerical results
           are unavailable.
         </p>
+
+        <div id="candle-mount"></div>
 
         <div id="demo" class="demo-grid" hidden>
           <section class="chart-panel" aria-labelledby="chart-title">
@@ -636,7 +636,6 @@
         </div>
       </div>
       <aside class="preview panel" aria-labelledby="preview-title">
-        <span class="preview-icon" aria-hidden="true">−</span>
         <div>
           <h2 id="preview-title">Transaction preview unavailable</h2>
           <p>
@@ -648,9 +647,94 @@
       </aside>
     </main>
 
-    <footer class="shell footer">
-      <span>MarginBreak</span><span>Phoenix data · SDK scenario models</span>
+    <footer class="site-footer">
+      <div class="shell footer">
+        <span>MarginBreak</span><span>Phoenix data · SDK scenario models</span>
+      </div>
     </footer>
+    <template id="candle-template">
+      <section
+        id="candle-panel"
+        class="chart-panel candle-panel"
+        aria-labelledby="candle-title"
+        hidden
+      >
+        <div class="candle-header">
+          <div>
+            <h3 id="candle-title">Simulated SOL path</h3>
+            <p>Synthetic candles · BTC held fixed</p>
+          </div>
+          <div class="candle-controls">
+            <div class="candle-field">
+              <label for="candle-pattern">Path</label>
+              <select id="candle-pattern">
+                <option value="selloff">Volatile selloff</option>
+                <option value="recovery">Drop and recovery</option>
+                <option value="sideways">Sideways</option>
+                <option value="custom">Custom turning points</option>
+              </select>
+            </div>
+            <div class="candle-field">
+              <label for="candle-density">Samples</label>
+              <select id="candle-density">
+                <option value="48">48 candles</option>
+                <option value="96" selected>96 candles</option>
+                <option value="144">144 candles</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <form id="candle-custom" class="candle-custom" hidden novalidate>
+          <label for="candle-turns">SOL moves from baseline (%)</label>
+          <div>
+            <input
+              id="candle-turns"
+              type="text"
+              maxlength="100"
+              aria-describedby="candle-input-help candle-notice"
+              value="0, -8, 3, -11, -2"
+            />
+            <button class="primary-button" type="submit">Apply path</button>
+          </div>
+          <p id="candle-input-help">
+            Enter 2 to 12 comma-separated moves from −40 to 40. Start at 0.
+          </p>
+        </form>
+        <p id="candle-notice" class="candle-notice" role="status"></p>
+        <div id="candle-results" hidden>
+          <div
+            id="candle-plot"
+            class="candle-plot"
+            role="slider"
+            tabindex="0"
+            aria-label="Inspect simulated SOL candles"
+            aria-describedby="candle-help"
+          >
+            <canvas id="candle-canvas" aria-hidden="true"></canvas>
+          </div>
+          <div class="candle-readout">
+            <p id="candle-point" class="candle-point"></p>
+            <dl id="candle-values" class="candle-values"></dl>
+            <p id="candle-cushions" class="candle-cushions"></p>
+            <p id="candle-breach" class="candle-breach"></p>
+          </div>
+          <label class="candle-scrubber" for="candle-step"
+            >Scrub candles
+            <input
+              id="candle-step"
+              class="candle-step"
+              type="range"
+              min="0"
+              step="1"
+            />
+          </label>
+        </div>
+        <p id="candle-help" class="candle-help">
+          Hover, tap, or use arrow keys to inspect. Cushions use candle closes.
+          Wicks are simulated price extremes.
+        </p>
+      </section>
+    </template>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

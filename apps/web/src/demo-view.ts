@@ -1,3 +1,4 @@
+import { mountCandles } from "./candle-view.js";
 import { bindChartProbe } from "./chart-probe.js";
 import { makeChart, twinPlotBounds } from "./chart.js";
 import {
@@ -213,4 +214,5 @@ export function mountDemo() {
   element("demo").hidden = false;
   showPoint();
   showTopUps(defaultTarget);
+  mountCandles(demo);
 }

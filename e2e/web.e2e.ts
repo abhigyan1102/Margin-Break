@@ -48,7 +48,9 @@ const test = base.extend<{ network: Network }>({
         url.origin === localOrigin &&
         method === "GET" &&
         !url.search &&
-        (path === "/" || /^\/assets\/[\w-]+\.(js|css|png|woff2)$/.test(path))
+        (path === "/" ||
+          /^\/assets\/[\w-]+\.(js|css|png|woff2)$/.test(path) ||
+          /^\/assets\/collateral-study-[\w-]+\.jpg$/.test(path))
       ) {
         return route.continue();
       }
@@ -198,6 +200,10 @@ test("desktop keyboard, exact grid and delivery headers", async ({
   await page.getByRole("link", { name: "Collateral Twin" }).click();
   await expect(page.locator("#twin-title")).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Candles", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
   const plot = page.getByRole("slider", {
     name: "Inspect sampled SOL cushions",
   });
@@ -254,6 +260,13 @@ test.describe("320px mobile", () => {
     network,
   }, testInfo) => {
     await page.goto("/");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await expect(
+      page.getByRole("button", { name: "Look up address" }),
+    ).toBeInViewport();
+    await page.screenshot({ path: testInfo.outputPath("account-mobile.png") });
     await page.getByRole("link", { name: "Collateral Twin" }).click();
     const layout = await page.evaluate(() => ({
       width: innerWidth,
@@ -602,7 +615,14 @@ test("risk workspace fits laptop, respects reduced motion and keeps inputs indep
     .locator("nav")
     .getByRole("link", { name: "Try a scenario", exact: true });
   await expect(scenario).toBeInViewport();
+  const artwork = page.locator(".twin-feature img");
+  await expect
+    .poll(() => artwork.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await scanAccessibility(page);
   await page.screenshot({ path: testInfo.outputPath("account-laptop.png") });
+  await page.getByRole("link", { name: "Compare SOL and USDC" }).click();
+  await expect(page.locator("#twin-title")).toBeFocused();
   await scenario.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#what-if-title")).toBeFocused();
@@ -626,6 +646,10 @@ test("risk workspace fits laptop, respects reduced motion and keeps inputs indep
   await page.screenshot({
     path: testInfo.outputPath("scenario-breach-laptop.png"),
   });
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Candles", exact: true }),
+  ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(form.getByLabel("Starting collateral (USDC)")).toBeFocused();
   const probe = output.getByRole("slider", {
@@ -672,5 +696,177 @@ test("risk workspace fits laptop, respects reduced motion and keeps inputs indep
     path: testInfo.outputPath("scenario-mobile.png"),
     fullPage: true,
   });
+  expect(network.reads).toEqual([]);
+});
+
+test("simulated candles respond to sample count, shape, and custom anchors", async ({
+  page,
+  network,
+}, testInfo) => {
+  await page.goto("/#twin-title");
+  const toggle = page.getByRole("button", { name: "Candles", exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const plot = page.getByRole("slider", {
+    name: "Inspect simulated SOL candles",
+  });
+  const pane = page.getByRole("region", { name: "Simulated SOL path" });
+  const caption = pane.locator(".candle-cushions");
+  await plot.press("Home");
+  await expect(caption).toHaveText(
+    "SOL reference +0.053920 USDC · USDC twin +0.053920 USDC",
+  );
+  await plot.press("End");
+  await expect(plot).toHaveAttribute("aria-valuenow", "95");
+  const selloff = await caption.textContent();
+  await expect(caption).toContainText("SOL reference −");
+  await plot.hover({ position: { x: 10, y: 42 } });
+  await expect(plot).toHaveAttribute("aria-valuenow", "0");
+  await pane.getByLabel("Path", { exact: true }).selectOption("sideways");
+  await pane.getByLabel("Samples", { exact: true }).selectOption("144");
+  await plot.press("End");
+  await expect(plot).toHaveAttribute("aria-valuenow", "143");
+  await expect(caption).toContainText("SOL reference +");
+  expect(await caption.textContent()).not.toBe(selloff);
+  await expect(page.locator("#candle-breach")).toHaveText(
+    "No close below maintenance.",
+  );
+  await pane.getByLabel("Path", { exact: true }).selectOption("custom");
+  const points = page.getByLabel("SOL moves from baseline (%)");
+  await points.fill("0, -5");
+  await page.getByRole("button", { name: "Apply path" }).click();
+  await plot.press("End");
+  await expect(caption).toHaveText(
+    "SOL reference 0.000000 USDC · USDC twin +0.053920 USDC",
+  );
+  await expect(page.locator("#candle-point")).toContainText("At equality");
+  await points.fill("0, -6");
+  await page.getByRole("button", { name: "Apply path" }).click();
+  await plot.press("End");
+  await expect(caption).toHaveText(
+    "SOL reference −0.010720 USDC · USDC twin +0.053920 USDC",
+  );
+  await points.fill("0, -90");
+  await page.getByRole("button", { name: "Apply path" }).click();
+  await expect(points).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#candle-notice")).toContainText(
+    "Showing the last valid path",
+  );
+  await expect(caption).toContainText("−0.010720 USDC");
+  await pane.getByLabel("Path", { exact: true }).selectOption("recovery");
+  await pane.getByLabel("Samples", { exact: true }).selectOption("96");
+  await scanAccessibility(page);
+  await page.screenshot({
+    path: testInfo.outputPath("candles-desktop.png"),
+    fullPage: true,
+    animations: "disabled",
+  });
+  await toggle.click();
+  await expect(page.locator("#first-breach")).toHaveText("−6% · −0.010720");
+  expect(network.reads).toEqual([]);
+});
+
+test.describe("320px candle probes", () => {
+  test.use({
+    viewport: { width: 320, height: 812 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  test("simulated candles support touch probes in a narrow viewport", async ({
+    page,
+    network,
+  }, testInfo) => {
+    await page.goto("/#twin-title");
+    await page.getByRole("button", { name: "Candles", exact: true }).tap();
+    const plot = page.getByRole("slider", {
+      name: "Inspect simulated SOL candles",
+    });
+    await plot.tap({ position: { x: 10, y: 42 } });
+    await expect(plot).toHaveAttribute("aria-valuenow", "0");
+    await expect(page.locator("#candle-cushions")).toContainText(
+      "SOL reference +0.053920",
+    );
+    const width = await plot.evaluate((node) => node.clientWidth);
+    await plot.tap({ position: { x: width - 55, y: 42 } });
+    await expect(plot).toHaveAttribute("aria-valuenow", "95");
+    await expect(page.locator("#candle-cushions")).toContainText(
+      "SOL reference −",
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await page.screenshot({
+      path: testInfo.outputPath("candles-mobile.png"),
+      fullPage: true,
+      animations: "disabled",
+    });
+    expect(network.reads).toEqual([]);
+  });
+});
+
+test("BTC candles use the applied scenario inputs and all closing cushions", async ({
+  page,
+  network,
+}, testInfo) => {
+  await page.goto("/#what-if-title");
+  const form = page.locator("#what-if-form");
+  const toggle = page.getByRole("button", { name: "Candles", exact: true });
+  await toggle.click();
+  const plot = page.getByRole("slider", {
+    name: "Inspect simulated BTC candles",
+  });
+  const pane = page.getByRole("region", { name: "Simulated BTC path" });
+  const readout = pane.locator(".candle-cushions");
+  await plot.press("Home");
+  await expect(readout).toHaveText("Closing cushion +1.833323 USDC");
+  await plot.press("End");
+  await expect(readout).toHaveText("Closing cushion −15.400844 USDC");
+  const presetCredit = await pane.locator(".candle-extra").textContent();
+  await pane.getByLabel("Path", { exact: true }).selectOption("custom");
+  await pane.getByLabel("BTC moves from baseline (%)").fill("0, 10, 0");
+  await pane.getByRole("button", { name: "Apply path" }).click();
+  await pane.getByLabel("Samples", { exact: true }).selectOption("144");
+  await plot.press("End");
+  await expect(plot).toHaveAttribute("aria-valuenow", "143");
+  await expect(readout).toHaveText("Closing cushion +1.833323 USDC");
+  await expect(pane.locator(".candle-extra")).toContainText("15.500844 USDC");
+  expect(await pane.locator(".candle-extra").textContent()).not.toBe(
+    presetCredit,
+  );
+
+  await form.getByLabel("Assumed budget (USDC)").fill("10.00");
+  await expect(pane).toBeHidden();
+  await form.getByRole("button", { name: "Recompute scenario" }).click();
+  await expect(pane.locator(".candle-extra")).toContainText(
+    "Infeasible under assumed budget",
+  );
+  await form.getByLabel("Starting collateral (USDC)").fill("30");
+  await form.getByRole("button", { name: "Recompute scenario" }).click();
+  await expect(pane.locator(".candle-extra")).toContainText("0.000000 USDC");
+  await expect(pane.locator(".candle-breach")).toHaveText(
+    "No close below maintenance.",
+  );
+  await scanAccessibility(page);
+  await page.screenshot({
+    path: testInfo.outputPath("btc-candles-desktop.png"),
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.setViewportSize({ width: 320, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await plot.press("ArrowRight");
+  await expect(plot).toHaveAttribute("aria-valuenow", "1");
+  await scanAccessibility(page);
+  await page.screenshot({
+    path: testInfo.outputPath("btc-candles-mobile.png"),
+    fullPage: true,
+    animations: "disabled",
+  });
+  await toggle.click();
+  await expect(
+    page.getByRole("slider", { name: "Inspect sampled BTC cushion" }),
+  ).toBeVisible();
   expect(network.reads).toEqual([]);
 });

@@ -1,6 +1,9 @@
+import { btcCandleResult, btcPaths } from "./btc-candles.js";
+import { createCandlePanel } from "./candle-view.js";
 import {
   calculateUsdcTopUp,
   reverseStress,
+  type ControlledStressInputs,
   type PhoenixTokenAmount,
   type StressSource,
 } from "@marginbreak/sdk";
@@ -221,8 +224,56 @@ export function renderDecision(
 export function mountWhatIf() {
   const form = element<HTMLFormElement>("what-if-form");
   const output = element("what-if-decision");
+  const toggle = element<HTMLButtonElement>("btc-candle-toggle");
+  const defaultInputs = controlledPortfolio();
+  let applied:
+    | { inputs: ControlledStressInputs; plan: ReturnType<typeof stressPlan> }
+    | undefined;
+  let showCandles = false;
+  const chart = createCandlePanel({
+    prefix: "btc-",
+    asset: "BTC",
+    price: (ticks) =>
+      tickUsd(
+        ticks,
+        defaultInputs.btc.tickSize,
+        defaultInputs.btc.baseLotsDecimals,
+      ),
+    build: (shape, custom, count) => {
+      if (!applied) throw new Error("Recompute the scenario first.");
+      const { inputs, plan } = applied;
+      const preset = btcPaths[shape as keyof typeof btcPaths];
+      const turns =
+        preset?.map((fraction) =>
+          Math.round((plan.path.endBps * fraction) / 100),
+        ) ?? custom;
+      return btcCandleResult(inputs, plan, turns, count, preset !== undefined);
+    },
+  });
+
+  function render() {
+    const available = applied !== undefined;
+    output.hidden = !available || showCandles;
+    chart.panel.hidden = !available || !showCandles;
+    element("decision-empty").hidden = available;
+    if (!applied) return;
+    if (showCandles) chart.recompute();
+    else
+      renderDecision(
+        output,
+        { kind: "controlled", inputs: applied.inputs },
+        applied.plan,
+      );
+  }
+  toggle.addEventListener("click", () => {
+    showCandles = !showCandles;
+    toggle.setAttribute("aria-pressed", String(showCandles));
+    render();
+  });
+
   form.addEventListener("input", () => {
-    output.hidden = true;
+    applied = undefined;
+    render();
     element("decision-empty").hidden = false;
     setText(
       "scenario-edit-status",
@@ -232,7 +283,8 @@ export function mountWhatIf() {
   });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    output.hidden = true;
+    applied = undefined;
+    render();
     setText("what-if-error", "");
     const values = new FormData(form);
     try {
@@ -244,12 +296,8 @@ export function mountWhatIf() {
         ),
         sol: null,
       };
-      renderDecision(
-        output,
-        { kind: "controlled", inputs },
-        stressPlan(values),
-      );
-      element("decision-empty").hidden = true;
+      applied = { inputs, plan: stressPlan(values) };
+      render();
       setText("scenario-edit-status", "Scenario recomputed from SDK outputs.");
     } catch (error) {
       setText(
