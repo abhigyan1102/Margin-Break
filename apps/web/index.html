@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#f4f3eb" />
+    <meta name="theme-color" content="#151517" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; connect-src 'self' https://perp-api.phoenix.trade https://solana-rpc.publicnode.com; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>MarginBreak · Collateral Twin</title>
+    <title>MarginBreak · Risk workspace</title>
     <link rel="icon" type="image/png" href="/src/assets/marginbreak.png" />
     <meta
       name="description"
@@ -21,450 +21,621 @@
     <header class="site-header">
       <div class="shell header-inner">
         <a class="brand" href="#main" aria-label="MarginBreak home">
-          <span class="brand-mark" aria-hidden="true"
-            ><i></i><i></i><i></i
-          ></span>
+          <span class="brand-mark" aria-hidden="true"></span>
           MarginBreak
         </a>
         <nav aria-label="Main navigation">
-          <a href="#wallet-title">Account risk</a>
+          <a href="#wallet-title" aria-label="Inspect a Phoenix account"
+            ><span class="nav-full">Inspect a Phoenix account</span
+            ><span class="nav-short">Inspect</span></a
+          >
+          <a href="#what-if-title">Try a scenario</a>
           <a href="#twin-title">Collateral Twin</a>
         </nav>
       </div>
     </header>
 
-    <main class="shell" id="main" tabindex="-1">
+    <main id="main" tabindex="-1">
       <section
-        class="secondary account-workspace"
+        class="secondary account-workspace workspace"
+        data-workspace="wallet-title"
         aria-labelledby="wallet-title"
       >
         <div class="secondary-header">
           <p class="eyebrow">
-            <span class="live-dot" aria-hidden="true"></span> Public Phoenix
-            data
+            <span class="live-dot" aria-hidden="true"></span> Read-only ·
+            Phoenix observation
           </p>
-          <h1 id="wallet-title">Phoenix account risk</h1>
+          <h1 id="wallet-title" tabindex="-1">Inspect a Phoenix account</h1>
           <p>
-            Inspect a public BTC cross-margin account, then test how a BTC price
-            move could change its maintenance cushion.
+            See your BTC position, collateral, and reported risk on Phoenix.
           </p>
         </div>
-        <div class="panel lookup-panel">
-          <form id="wallet-form" novalidate>
-            <label for="authority">Solana public address</label>
-            <div class="input-row">
-              <input
-                id="authority"
-                type="text"
-                inputmode="text"
-                autocapitalize="none"
-                autocomplete="off"
-                spellcheck="false"
-                maxlength="64"
-                placeholder="Enter a public address"
-                aria-describedby="lookup-help lookup-status"
-                required
-              />
-              <button class="primary-button" id="lookup-button" type="submit">
-                Look up address
-              </button>
-            </div>
-            <p class="field-help" id="lookup-help">
-              Lookup sends the public address to Phoenix. PublicNode receives an
-              address-free slot request. This page keeps the result in memory.
-            </p>
-          </form>
-          <p
-            id="lookup-status"
-            class="lookup-status"
-            role="status"
-            aria-atomic="true"
-          ></p>
-          <section
-            id="observation"
-            class="observed"
-            aria-labelledby="observation-title"
-            hidden
-          >
-            <div class="panel-head">
-              <h3 id="observation-title">Read-only observation</h3>
-              <span id="observed-address" class="monospace"></span>
-            </div>
-            <dl class="observation-fields" id="observed-fields"></dl>
-            <p class="field-help" id="observation-source"></p>
-            <h4 class="scenario-heading" id="reported-risk-title">
-              Phoenix-reported risk
-            </h4>
-            <p class="field-help">
-              These values come from the trader response. Account stress
-              requires separate price and order evidence.
-            </p>
-            <dl
-              class="observation-fields"
-              id="observed-risk-fields"
-              aria-labelledby="reported-risk-title"
-            ></dl>
-            <div class="observed-actions">
-              <button
-                class="secondary-button"
-                id="prepare-copy"
-                type="button"
-                aria-expanded="false"
-                aria-controls="copy-confirm"
-              >
-                Prepare copy
-              </button>
-              <button
-                class="secondary-button"
-                id="clear-observation"
-                type="button"
-              >
-                Clear observation
-              </button>
-            </div>
-            <div id="copy-confirm" class="copy-confirm" hidden>
-              <p id="copy-warning">
-                A public address and position can identify a trading account.
-                Confirm that you want to put both on your clipboard.
-              </p>
-              <div class="observed-actions">
-                <button
-                  class="primary-button"
-                  id="copy-observation"
-                  type="button"
-                  aria-describedby="copy-warning"
-                >
-                  Copy address and position
-                </button>
-                <button class="secondary-button" id="cancel-copy" type="button">
-                  Cancel
+        <div class="panel lookup-panel account-layout">
+          <div class="account-entry">
+            <form id="wallet-form" novalidate>
+              <label for="authority">Solana public address</label>
+              <div class="input-row">
+                <input
+                  id="authority"
+                  type="text"
+                  inputmode="text"
+                  autocapitalize="none"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="64"
+                  placeholder="Enter a public address"
+                  aria-describedby="lookup-help lookup-status"
+                  required
+                />
+                <button class="primary-button" id="lookup-button" type="submit">
+                  Look up address
                 </button>
               </div>
-            </div>
-            <p id="copy-status" class="field-help" role="status"></p>
-            <form id="account-check" class="scenario-form" hidden novalidate>
-              <fieldset id="account-fields">
-                <legend>Test this account</legend>
-                <div class="scenario-inputs">
-                  <label
-                    >BTC move (%)
-                    <input name="shock" type="text" value="10" inputmode="text"
-                  /></label>
-                  <label
-                    >Target cushion (USDC)
-                    <input
-                      name="target"
-                      type="text"
-                      value="0.10"
-                      inputmode="decimal"
-                  /></label>
-                  <label
-                    >Assumed budget (USDC)
-                    <input
-                      name="budget"
-                      type="text"
-                      value="10.00"
-                      inputmode="decimal"
-                  /></label>
-                </div>
-                <button class="primary-button" type="submit">
-                  Run account BTC stress
-                </button>
-              </fieldset>
-              <p class="field-help">
-                Each run checks fresh account evidence. Use a negative move for
-                falling BTC. The hypothetical buffer assumes zero fees and
-                reserve, with credit capped by the entered budget.
+              <p class="field-help" id="lookup-help">
+                Lookup sends the public address to Phoenix. PublicNode receives
+                an address-free slot request. This page keeps the result in
+                memory.
               </p>
             </form>
             <p
-              id="eligibility-status"
+              id="lookup-status"
               class="lookup-status"
               role="status"
               aria-atomic="true"
             ></p>
-            <dl
-              class="observation-fields"
-              id="risk-fields"
-              aria-label="Checked numerical baseline"
-              hidden
-            ></dl>
+          </div>
+          <div class="account-results">
             <section
-              id="account-decision"
-              class="scenario-decision"
-              aria-label="Checked account BTC scenario"
+              id="observation"
+              class="observed"
+              aria-labelledby="observation-title"
               hidden
             >
-              <h4 class="scenario-heading">Checked account BTC scenario</h4>
-              <p class="stress-status" role="status"></p>
-              <dl class="observation-fields stress-summary"></dl>
-              <h5 class="scenario-heading">
-                Cushion contributors at the highlighted point
-              </h5>
+              <div class="panel-head">
+                <h3 id="observation-title">Read-only observation</h3>
+                <span id="observed-address" class="monospace"></span>
+              </div>
+              <dl class="observation-fields" id="observed-fields"></dl>
+              <p class="field-help" id="observation-source"></p>
+              <h4 class="scenario-heading" id="reported-risk-title">
+                Phoenix-reported risk
+              </h4>
               <p class="field-help">
-                Dollar values use $1 per USDC. Each value is a signed
-                contribution to cushion.
+                These values come from the trader response. Account stress
+                requires separate price and order evidence.
               </p>
-              <dl class="observation-fields stress-attribution"></dl>
-              <dl class="observation-fields buffer-result"></dl>
+              <dl
+                class="observation-fields"
+                id="observed-risk-fields"
+                aria-labelledby="reported-risk-title"
+              ></dl>
+              <div class="observed-actions">
+                <button
+                  class="secondary-button"
+                  id="prepare-copy"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="copy-confirm"
+                >
+                  Prepare copy
+                </button>
+                <button
+                  class="secondary-button"
+                  id="clear-observation"
+                  type="button"
+                >
+                  Clear observation
+                </button>
+              </div>
+              <div id="copy-confirm" class="copy-confirm" hidden>
+                <p id="copy-warning">
+                  A public address and position can identify a trading account.
+                  Confirm that you want to put both on your clipboard.
+                </p>
+                <div class="observed-actions">
+                  <button
+                    class="primary-button"
+                    id="copy-observation"
+                    type="button"
+                    aria-describedby="copy-warning"
+                  >
+                    Copy address and position
+                  </button>
+                  <button
+                    class="secondary-button"
+                    id="cancel-copy"
+                    type="button"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+              <p id="copy-status" class="field-help" role="status"></p>
+              <form id="account-check" class="scenario-form" hidden novalidate>
+                <fieldset id="account-fields">
+                  <legend>Test this account</legend>
+                  <div class="scenario-inputs">
+                    <label
+                      >BTC move (%)
+                      <input
+                        name="shock"
+                        type="text"
+                        value="10"
+                        inputmode="text"
+                    /></label>
+                    <label
+                      >Target cushion (USDC)
+                      <input
+                        name="target"
+                        type="text"
+                        value="0.10"
+                        inputmode="decimal"
+                    /></label>
+                    <label
+                      >Assumed budget (USDC)
+                      <input
+                        name="budget"
+                        type="text"
+                        value="10.00"
+                        inputmode="decimal"
+                    /></label>
+                  </div>
+                  <button class="primary-button" type="submit">
+                    Run account BTC stress
+                  </button>
+                </fieldset>
+                <p class="field-help">
+                  Each run checks fresh account evidence. Use a negative move
+                  for falling BTC. The hypothetical buffer assumes zero fees and
+                  reserve, with credit capped by the entered budget.
+                </p>
+              </form>
+              <p
+                id="eligibility-status"
+                class="lookup-status"
+                role="status"
+                aria-atomic="true"
+              ></p>
+              <dl
+                class="observation-fields"
+                id="risk-fields"
+                aria-label="Checked numerical baseline"
+                hidden
+              ></dl>
+              <section
+                id="account-decision"
+                class="scenario-decision"
+                aria-label="Checked account BTC scenario"
+                hidden
+              >
+                <div class="decision-hero">
+                  <div>
+                    <h4 class="scenario-heading">
+                      Checked account BTC scenario
+                    </h4>
+                    <p class="decision-label"></p>
+                    <p class="stress-status" role="status"></p>
+                  </div>
+                  <div>
+                    <p class="decision-value"></p>
+                    <p class="decision-value-label">
+                      Worst sampled cushion · USDC
+                    </p>
+                  </div>
+                </div>
+                <div class="decision-body">
+                  <dl class="observation-fields stress-summary"></dl>
+                  <div
+                    class="stress-plot"
+                    role="slider"
+                    tabindex="0"
+                    aria-label="Inspect sampled BTC cushion"
+                    hidden
+                  ></div>
+                  <p class="field-help plot-caption" hidden>
+                    <strong class="plot-readout"></strong>
+                    Dashed line: zero cushion. Connected samples, not a
+                    continuous threshold.
+                  </p>
+                  <details class="decision-detail">
+                    <summary>Contributors &amp; exact units</summary>
+                    <h5 class="scenario-heading">
+                      Cushion contributors at the highlighted point
+                    </h5>
+                    <p class="field-help">
+                      Dollar values use $1 per USDC. Each value is a signed
+                      contribution to cushion.
+                    </p>
+                    <dl class="observation-fields stress-attribution"></dl>
+                    <dl class="observation-fields stress-exact"></dl>
+                  </details>
+                  <div class="buffer-section">
+                    <h3>Hypothetical USDC buffer</h3>
+                    <dl class="observation-fields buffer-result"></dl>
+                    <p class="field-help">
+                      Credit only, under the entered budget. Zero modeled fees
+                      and reserve. No transfer or protection occurred.
+                    </p>
+                  </div>
+                </div>
+              </section>
             </section>
-          </section>
+          </div>
           <p class="scenario-handoff">
             <a href="#what-if-title">Open a separate hypothetical what-if</a>
           </p>
         </div>
-      </section>
-
-      <section class="secondary" aria-labelledby="what-if-title">
-        <div class="secondary-header">
-          <p class="eyebrow">Hypothetical workspace</p>
-          <h2 id="what-if-title" tabindex="-1">What if BTC moves?</h2>
-          <p>
-            Use an independent, controlled BTC short with editable USDC
-            collateral and price shock. It does not use a wallet or replace
-            account analysis.
-          </p>
-        </div>
-        <div class="panel lookup-panel">
-          <form id="what-if-form" class="scenario-form" novalidate>
-            <div class="scenario-inputs">
-              <label
-                >Starting collateral (USDC)
-                <input
-                  name="collateral"
-                  type="text"
-                  value="4.50"
-                  inputmode="decimal"
-              /></label>
-              <label
-                >BTC move (%)
-                <input name="shock" type="text" value="10" inputmode="text"
-              /></label>
-              <label
-                >Target cushion (USDC)
-                <input
-                  name="target"
-                  type="text"
-                  value="0.10"
-                  inputmode="decimal"
-              /></label>
-              <label
-                >Assumed budget (USDC)
-                <input
-                  name="budget"
-                  type="text"
-                  value="20.00"
-                  inputmode="decimal"
-              /></label>
-            </div>
-            <button class="primary-button" type="submit">
-              Run hypothetical BTC stress
-            </button>
-            <p class="field-help">
-              Controlled short of 0.0033 BTC with a starting mark of $51,575,
-              fixed entry and funding, and zero SOL collateral. The buffer
-              assumes zero fees and reserve, with credit capped by the entered
-              budget.
+        <section class="twin-feature" aria-labelledby="twin-feature-title">
+          <div class="twin-feature-copy">
+            <p>Collateral Twin</p>
+            <h2 id="twin-feature-title">Same short.<br />Different cushion.</h2>
+            <p>
+              Hold BTC steady and move only the SOL index in a controlled
+              comparison.
             </p>
-          </form>
-          <p id="what-if-error" class="lookup-status" role="status"></p>
-          <section
-            id="what-if-decision"
-            class="scenario-decision"
-            aria-label="Hypothetical BTC scenario"
-            hidden
-          >
-            <h3 class="scenario-heading">Hypothetical BTC scenario</h3>
-            <p class="stress-status" role="status"></p>
-            <dl class="observation-fields stress-summary"></dl>
-            <h4 class="scenario-heading">
-              Cushion contributors at the highlighted point
-            </h4>
-            <p class="field-help">
-              Dollar values use $1 per USDC. Each value is a signed contribution
-              to cushion.
-            </p>
-            <dl class="observation-fields stress-attribution"></dl>
-            <dl class="observation-fields buffer-result"></dl>
-          </section>
-        </div>
-      </section>
-
-      <section class="intro" aria-labelledby="twin-title">
-        <div>
-          <p class="eyebrow">
-            <span class="mode-dot" aria-hidden="true"></span> Controlled
-            scenario
-          </p>
-          <h2 id="twin-title" tabindex="-1">
-            Collateral Twin<span class="title-period">.</span>
-          </h2>
-          <p class="intro-copy">
-            Same BTC short and equal starting cushion. Move the SOL index to
-            compare how each account holds up.
-          </p>
-        </div>
-        <dl class="fixed-context" id="fixed-context" hidden>
-          <div>
-            <dt>BTC mark · fixed</dt>
-            <dd id="btc-mark"></dd>
+            <a class="primary-button" href="#twin-title"
+              >Compare SOL and USDC <span aria-hidden="true">→</span></a
+            >
           </div>
-          <div>
-            <dt>BTC position · both</dt>
-            <dd id="btc-position"></dd>
-          </div>
-        </dl>
-      </section>
-
-      <p class="panel fallback" id="demo-error" role="status" hidden>
-        The SDK could not verify the controlled scenario. Numerical results are
-        unavailable.
-      </p>
-
-      <div id="demo" class="demo-grid" hidden>
-        <section class="chart-panel" aria-labelledby="chart-title">
-          <div class="chart-header">
-            <div>
-              <h2 id="chart-title">Maintenance cushion</h2>
-              <p>USDC · Strict breach below zero.</p>
-            </div>
-            <div class="legend" aria-hidden="true">
-              <span><i class="key-reference"></i>SOL reference</span>
-              <span><i class="key-twin"></i>USDC twin</span>
-            </div>
-          </div>
-          <div class="chart-space" aria-hidden="true">
-            <canvas id="chart"></canvas>
-          </div>
-          <div class="scenario-control">
-            <div class="scenario-label">
-              <label for="shock">SOL index move</label>
-              <output id="shock-value" for="shock"></output>
-            </div>
-            <input
-              id="shock"
-              type="range"
-              min="0"
-              step="1"
-              aria-describedby="scenario-help"
-            />
-            <div class="range-ends" aria-hidden="true">
-              <span id="range-start"></span><span id="range-end"></span>
-            </div>
-            <p class="sr-only" id="scenario-help">
-              Arrow keys move one step on the verified grid. The BTC mark stays
-              fixed.
-            </p>
-          </div>
+          <img
+            src="/src/assets/collateral-study.jpg"
+            width="1440"
+            height="960"
+            alt=""
+            decoding="async"
+          />
         </section>
+      </section>
 
-        <div class="result-stack">
-          <section class="panel comparison" aria-labelledby="comparison-title">
-            <div class="panel-head">
-              <h2 id="comparison-title">At this shock</h2>
-              <span id="index-price" class="index-price"></span>
-            </div>
-            <dl
-              class="pair"
-              id="cushions"
-              aria-live="polite"
-              aria-atomic="true"
+      <section
+        class="secondary workspace"
+        data-workspace="what-if-title"
+        aria-labelledby="what-if-title"
+        hidden
+      >
+        <div class="secondary-header">
+          <p class="eyebrow">Controlled hypothetical · no execution</p>
+          <div class="candle-title-row">
+            <h2 id="what-if-title" tabindex="-1">BTC risk workspace</h2>
+            <button
+              class="secondary-button candle-toggle"
+              id="btc-candle-toggle"
+              type="button"
+              aria-pressed="false"
+              aria-controls="btc-candle-panel"
             >
-              <div>
-                <dt>
-                  <span
-                    class="case-dot case-reference"
-                    aria-hidden="true"
-                  ></span
-                  >SOL reference
-                </dt>
-                <dd id="reference-cushion"></dd>
-                <dd class="case-note" id="reference-state"></dd>
-              </div>
-              <div>
-                <dt>
-                  <span class="case-dot case-twin" aria-hidden="true"></span
-                  >USDC twin
-                </dt>
-                <dd id="twin-cushion"></dd>
-                <dd class="case-note">Hypothetical</dd>
-              </div>
-            </dl>
-            <div class="boundary" id="boundary">
-              <div>
-                <span>First strict breach</span
-                ><strong id="first-breach"></strong>
-              </div>
-              <div>
-                <span>Prior grid point</span><strong id="prior-point"></strong>
-              </div>
-            </div>
-          </section>
-
-          <section class="panel top-up" aria-labelledby="topup-title">
-            <div class="panel-head">
-              <h2 id="topup-title">Minimum USDC top-up</h2>
-              <span class="hypothetical-label">Hypothetical</span>
-            </div>
-            <p class="topup-scope" id="topup-scope"></p>
-            <fieldset class="target-control" aria-describedby="topup-term-line">
-              <legend>Target cushion (USDC)</legend>
-              <div id="targets" class="target-options"></div>
-            </fieldset>
-            <p class="topup-terms" id="topup-term-line"></p>
-            <dl
-              class="topup-results"
-              id="topup-results"
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              <div>
-                <dt>SOL reference</dt>
-                <dd id="reference-topup"></dd>
-              </div>
-              <div>
-                <dt>USDC twin</dt>
-                <dd id="twin-topup"></dd>
-              </div>
-            </dl>
-            <p class="topup-proof" id="topup-proof"></p>
-          </section>
+              Candles
+            </button>
+          </div>
+          <p>
+            See how a BTC move changes the cushion and hypothetical USDC buffer.
+          </p>
         </div>
-
-        <details class="panel evidence">
-          <summary>Assumptions and exact units</summary>
-          <div class="evidence-body">
-            <div>
-              <h2>What stays fixed</h2>
-              <p id="fixed-detail"></p>
-              <p id="funding-detail"></p>
+        <div class="panel lookup-panel what-if-layout">
+          <div class="scenario-editor">
+            <h3>Scenario inputs</h3>
+            <form id="what-if-form" class="scenario-form" novalidate>
+              <div class="scenario-inputs">
+                <label
+                  >Starting collateral (USDC)
+                  <input
+                    name="collateral"
+                    type="text"
+                    value="4.50"
+                    inputmode="decimal"
+                /></label>
+                <label
+                  >BTC move (%)
+                  <input name="shock" type="text" value="10" inputmode="text"
+                /></label>
+                <label
+                  >Target cushion (USDC)
+                  <input
+                    name="target"
+                    type="text"
+                    value="0.10"
+                    inputmode="decimal"
+                /></label>
+                <label
+                  >Assumed budget (USDC)
+                  <input
+                    name="budget"
+                    type="text"
+                    value="20.00"
+                    inputmode="decimal"
+                /></label>
+              </div>
+              <button class="primary-button" type="submit">
+                Recompute scenario
+              </button>
+              <details class="input-assumptions">
+                <summary>Position &amp; assumptions</summary>
+                <p class="field-help">
+                  Controlled short of 0.0033 BTC with a starting mark of
+                  $51,575, fixed entry and funding, and zero SOL collateral. The
+                  buffer assumes zero fees and reserve, with credit capped by
+                  the entered budget. Independent inputs, never a substitute for
+                  account analysis. Dollar values assume $1 per USDC.
+                </p>
+              </details>
+            </form>
+            <p id="what-if-error" class="lookup-status" role="status"></p>
+            <p class="field-help" id="scenario-edit-status" role="status"></p>
+          </div>
+          <div class="scenario-results">
+            <div id="btc-candle-mount"></div>
+            <div class="decision-empty" id="decision-empty">
+              <h3>Ready to recompute</h3>
               <p>
-                Both comparisons and their top-ups use canonical SDK replay. The
-                grid describes a controlled scenario.
+                Run the scenario to see its sampled cushion and hypothetical
+                buffer.
               </p>
             </div>
-            <div class="table-wrap">
-              <table>
-                <caption>
-                  Cushion by SOL index move, in USDC quote lots
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Index move</th>
-                    <th scope="col">SOL reference</th>
-                    <th scope="col">USDC twin</th>
-                  </tr>
-                </thead>
-                <tbody id="grid-rows"></tbody>
-              </table>
-              <p>One quote lot equals 0.000001 USDC.</p>
-            </div>
+            <section
+              id="what-if-decision"
+              class="scenario-decision"
+              aria-label="Hypothetical BTC scenario"
+              hidden
+            >
+              <div class="decision-hero">
+                <div>
+                  <h3 class="scenario-heading">Hypothetical BTC scenario</h3>
+                  <p class="decision-label"></p>
+                  <p class="stress-status" role="status"></p>
+                </div>
+                <div>
+                  <p class="decision-value"></p>
+                  <p class="decision-value-label">
+                    Worst sampled cushion · USDC
+                  </p>
+                </div>
+              </div>
+              <div class="decision-body">
+                <dl class="observation-fields stress-summary"></dl>
+                <div
+                  class="stress-plot"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="Inspect sampled BTC cushion"
+                  hidden
+                ></div>
+                <p class="field-help plot-caption" hidden>
+                  <strong class="plot-readout"></strong>
+                  Dashed line: zero cushion. Connected samples, not a continuous
+                  threshold.
+                </p>
+                <details class="decision-detail">
+                  <summary>Contributors &amp; exact units</summary>
+                  <h4 class="scenario-heading">
+                    Cushion contributors at the highlighted point
+                  </h4>
+                  <p class="field-help">
+                    Dollar values use $1 per USDC. Each value is a signed
+                    contribution to cushion.
+                  </p>
+                  <dl class="observation-fields stress-attribution"></dl>
+                  <dl class="observation-fields stress-exact"></dl>
+                </details>
+                <div class="buffer-section">
+                  <h3>Hypothetical USDC buffer</h3>
+                  <dl class="observation-fields buffer-result"></dl>
+                  <p class="field-help">
+                    Credit only, under the entered budget. Zero modeled fees and
+                    reserve. No transfer or protection occurred.
+                  </p>
+                </div>
+              </div>
+            </section>
           </div>
-        </details>
-      </div>
+        </div>
+      </section>
 
+      <div class="workspace" data-workspace="twin-title" hidden>
+        <section class="intro" aria-labelledby="twin-title">
+          <div>
+            <p class="eyebrow">
+              <span class="mode-dot" aria-hidden="true"></span> Controlled
+              scenario
+            </p>
+            <div class="candle-title-row">
+              <h2 id="twin-title" tabindex="-1">Collateral Twin</h2>
+              <button
+                id="candle-toggle"
+                class="secondary-button candle-toggle"
+                type="button"
+                aria-pressed="false"
+                aria-controls="candle-panel"
+                hidden
+              >
+                Candles
+              </button>
+            </div>
+            <p class="intro-copy">
+              Same BTC short and equal starting cushion. Move the SOL index to
+              compare how each account holds up.
+            </p>
+          </div>
+          <dl class="fixed-context" id="fixed-context" hidden>
+            <div>
+              <dt>BTC mark · fixed</dt>
+              <dd id="btc-mark"></dd>
+            </div>
+            <div>
+              <dt>BTC position · both</dt>
+              <dd id="btc-position"></dd>
+            </div>
+          </dl>
+        </section>
+
+        <p class="panel fallback" id="demo-error" role="status" hidden>
+          The SDK could not verify the controlled scenario. Numerical results
+          are unavailable.
+        </p>
+
+        <div id="candle-mount"></div>
+
+        <div id="demo" class="demo-grid" hidden>
+          <section class="chart-panel" aria-labelledby="chart-title">
+            <div class="chart-header">
+              <div>
+                <h2 id="chart-title">Maintenance cushion</h2>
+                <p>USDC · Dashed zero = maintenance</p>
+              </div>
+              <div class="legend" aria-hidden="true">
+                <span
+                  ><i class="key-reference"></i>SOL reference
+                  <strong id="plot-reference"></strong
+                ></span>
+                <span
+                  ><i class="key-twin"></i>USDC twin
+                  <strong id="plot-twin"></strong
+                ></span>
+              </div>
+            </div>
+            <div
+              class="chart-space"
+              id="twin-plot"
+              role="slider"
+              tabindex="0"
+              aria-label="Inspect sampled SOL cushions"
+              aria-describedby="plot-breach scenario-help"
+            >
+              <canvas id="chart" aria-hidden="true"></canvas>
+            </div>
+            <div class="scenario-control">
+              <div class="scenario-label">
+                <label for="shock">SOL index move</label>
+                <output id="shock-value" for="shock"></output>
+              </div>
+              <input
+                id="shock"
+                type="range"
+                min="0"
+                step="1"
+                aria-describedby="scenario-help"
+              />
+              <p class="plot-breach" id="plot-breach"></p>
+              <p class="sr-only" id="scenario-help">
+                Hover or tap the plot, or use the arrow keys to move one sample.
+                The BTC mark stays fixed.
+              </p>
+            </div>
+          </section>
+
+          <div class="result-stack">
+            <section
+              class="panel comparison"
+              aria-labelledby="comparison-title"
+            >
+              <div class="panel-head">
+                <h2 id="comparison-title">At this shock</h2>
+                <span id="index-price" class="index-price"></span>
+              </div>
+              <dl
+                class="pair"
+                id="cushions"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                <div>
+                  <dt>
+                    <span
+                      class="case-dot case-reference"
+                      aria-hidden="true"
+                    ></span
+                    >SOL reference
+                  </dt>
+                  <dd id="reference-cushion"></dd>
+                  <dd class="case-note" id="reference-state"></dd>
+                </div>
+                <div>
+                  <dt>
+                    <span class="case-dot case-twin" aria-hidden="true"></span
+                    >USDC twin
+                  </dt>
+                  <dd id="twin-cushion"></dd>
+                  <dd class="case-note">Hypothetical</dd>
+                </div>
+              </dl>
+              <div class="boundary" id="boundary">
+                <div>
+                  <span>First strict breach</span
+                  ><strong id="first-breach"></strong>
+                </div>
+                <div>
+                  <span>Prior grid point</span
+                  ><strong id="prior-point"></strong>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel top-up" aria-labelledby="topup-title">
+              <div class="panel-head">
+                <h2 id="topup-title">Minimum USDC top-up</h2>
+                <span class="hypothetical-label">Hypothetical</span>
+              </div>
+              <p class="topup-scope" id="topup-scope"></p>
+              <fieldset
+                class="target-control"
+                aria-describedby="topup-term-line"
+              >
+                <legend>Target cushion (USDC)</legend>
+                <div id="targets" class="target-options"></div>
+              </fieldset>
+              <p class="topup-terms" id="topup-term-line"></p>
+              <dl
+                class="topup-results"
+                id="topup-results"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                <div>
+                  <dt>SOL reference</dt>
+                  <dd id="reference-topup"></dd>
+                </div>
+                <div>
+                  <dt>USDC twin</dt>
+                  <dd id="twin-topup"></dd>
+                </div>
+              </dl>
+              <p class="topup-proof" id="topup-proof"></p>
+            </section>
+          </div>
+
+          <details class="panel evidence">
+            <summary>Assumptions and exact units</summary>
+            <div class="evidence-body">
+              <div>
+                <h2>What stays fixed</h2>
+                <p id="fixed-detail"></p>
+                <p id="funding-detail"></p>
+                <p>
+                  Both comparisons and their top-ups use canonical SDK replay.
+                  The grid describes a controlled scenario.
+                </p>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <caption>
+                    Cushion by SOL index move, in USDC quote lots
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Index move</th>
+                      <th scope="col">SOL reference</th>
+                      <th scope="col">USDC twin</th>
+                    </tr>
+                  </thead>
+                  <tbody id="grid-rows"></tbody>
+                </table>
+                <p>One quote lot equals 0.000001 USDC.</p>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
       <aside class="preview panel" aria-labelledby="preview-title">
-        <span class="preview-icon" aria-hidden="true">−</span>
         <div>
           <h2 id="preview-title">Transaction preview unavailable</h2>
           <p>
@@ -476,9 +647,94 @@
       </aside>
     </main>
 
-    <footer class="shell footer">
-      <span>MarginBreak</span><span>Phoenix data · SDK scenario models</span>
+    <footer class="site-footer">
+      <div class="shell footer">
+        <span>MarginBreak</span><span>Phoenix data · SDK scenario models</span>
+      </div>
     </footer>
+    <template id="candle-template">
+      <section
+        id="candle-panel"
+        class="chart-panel candle-panel"
+        aria-labelledby="candle-title"
+        hidden
+      >
+        <div class="candle-header">
+          <div>
+            <h3 id="candle-title">Simulated SOL path</h3>
+            <p>Synthetic candles · BTC held fixed</p>
+          </div>
+          <div class="candle-controls">
+            <div class="candle-field">
+              <label for="candle-pattern">Path</label>
+              <select id="candle-pattern">
+                <option value="selloff">Volatile selloff</option>
+                <option value="recovery">Drop and recovery</option>
+                <option value="sideways">Sideways</option>
+                <option value="custom">Custom turning points</option>
+              </select>
+            </div>
+            <div class="candle-field">
+              <label for="candle-density">Samples</label>
+              <select id="candle-density">
+                <option value="48">48 candles</option>
+                <option value="96" selected>96 candles</option>
+                <option value="144">144 candles</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <form id="candle-custom" class="candle-custom" hidden novalidate>
+          <label for="candle-turns">SOL moves from baseline (%)</label>
+          <div>
+            <input
+              id="candle-turns"
+              type="text"
+              maxlength="100"
+              aria-describedby="candle-input-help candle-notice"
+              value="0, -8, 3, -11, -2"
+            />
+            <button class="primary-button" type="submit">Apply path</button>
+          </div>
+          <p id="candle-input-help">
+            Enter 2 to 12 comma-separated moves from −40 to 40. Start at 0.
+          </p>
+        </form>
+        <p id="candle-notice" class="candle-notice" role="status"></p>
+        <div id="candle-results" hidden>
+          <div
+            id="candle-plot"
+            class="candle-plot"
+            role="slider"
+            tabindex="0"
+            aria-label="Inspect simulated SOL candles"
+            aria-describedby="candle-help"
+          >
+            <canvas id="candle-canvas" aria-hidden="true"></canvas>
+          </div>
+          <div class="candle-readout">
+            <p id="candle-point" class="candle-point"></p>
+            <dl id="candle-values" class="candle-values"></dl>
+            <p id="candle-cushions" class="candle-cushions"></p>
+            <p id="candle-breach" class="candle-breach"></p>
+          </div>
+          <label class="candle-scrubber" for="candle-step"
+            >Scrub candles
+            <input
+              id="candle-step"
+              class="candle-step"
+              type="range"
+              min="0"
+              step="1"
+            />
+          </label>
+        </div>
+        <p id="candle-help" class="candle-help">
+          Hover, tap, or use arrow keys to inspect. Cushions use candle closes.
+          Wicks are simulated price extremes.
+        </p>
+      </section>
+    </template>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

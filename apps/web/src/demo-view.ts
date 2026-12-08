@@ -1,4 +1,6 @@
-import { makeChart } from "./chart.js";
+import { mountCandles } from "./candle-view.js";
+import { bindChartProbe } from "./chart-probe.js";
+import { makeChart, twinPlotBounds } from "./chart.js";
 import {
   buildDemo,
   controlledTerms,
@@ -20,8 +22,10 @@ export function mountDemo() {
 
   slider.max = String(points.length - 1);
   slider.value = String(firstBreach.index);
-  setText("range-start", bps(startingPoint.shockBps));
-  setText("range-end", bps(end.shockBps));
+  setText(
+    "plot-breach",
+    "First sampled breach: " + bps(firstBreach.shockBps ?? 0),
+  );
   setText(
     "btc-mark",
     tickUsd(inputs.markTicks, inputs.btc.tickSize, inputs.btc.baseLotsDecimals),
@@ -91,7 +95,12 @@ export function mountDemo() {
   });
   element("grid-rows").replaceChildren(...rows);
 
-  const draw = makeChart(element<HTMLCanvasElement>("chart"), points);
+  const plot = element("twin-plot");
+  const draw = makeChart(
+    element<HTMLCanvasElement>("chart"),
+    points,
+    firstBreach.index,
+  );
 
   function showPoint() {
     const index = Number(slider.value);
@@ -112,8 +121,17 @@ export function mountDemo() {
     setText("shock-value", shock);
     slider.setAttribute("aria-valuetext", shock + " · SOL index " + indexPrice);
     setText("index-price", "SOL " + indexPrice);
-    setText("reference-cushion", quote(point.referenceCushion, true));
-    setText("twin-cushion", quote(point.twinCushion, true));
+    const reference = quote(point.referenceCushion, true);
+    const twin = quote(point.twinCushion, true);
+    setText("reference-cushion", reference);
+    setText("twin-cushion", twin);
+    setText("plot-reference", reference);
+    setText("plot-twin", twin);
+    plot.setAttribute("aria-valuenow", String(index));
+    plot.setAttribute(
+      "aria-valuetext",
+      `${shock} SOL index move. SOL reference ${reference} USDC, ${label}. USDC twin ${twin} USDC.`,
+    );
     setText("reference-state", label);
     element("reference-cushion").classList.toggle(
       "negative",
@@ -175,6 +193,16 @@ export function mountDemo() {
     }
   }
 
+  bindChartProbe(
+    plot,
+    points.length,
+    twinPlotBounds,
+    () => Number(slider.value),
+    (index) => {
+      slider.value = String(index);
+      showPoint();
+    },
+  );
   slider.addEventListener("input", showPoint);
   targetOptions.addEventListener("change", (event) => {
     const option = event.target;
@@ -186,4 +214,5 @@ export function mountDemo() {
   element("demo").hidden = false;
   showPoint();
   showTopUps(defaultTarget);
+  mountCandles(demo);
 }

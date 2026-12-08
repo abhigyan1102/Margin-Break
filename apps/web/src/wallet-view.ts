@@ -34,7 +34,9 @@ export function mountWallet() {
     risk.replaceChildren();
     decision.hidden = true;
     decision
-      .querySelectorAll("dl, .stress-status")
+      .querySelectorAll(
+        "dl, .stress-status, .decision-label, .decision-value, .stress-plot",
+      )
       .forEach((group) => group.replaceChildren());
   }
 

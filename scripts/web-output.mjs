@@ -7,6 +7,7 @@ const expectedAssets = [
   /^index-[\w-]+\.css$/,
   /^index-[\w-]+\.js$/,
   /^instrument-sans-[\w-]+\.woff2$/,
+  /^collateral-study-[\w-]+\.jpg$/,
   /^marginbreak-[\w-]+\.png$/,
 ];
 

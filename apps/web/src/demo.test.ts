@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDemo, defaultTarget, topUps } from "./demo.js";
-import { bps, fixed, lotCount, quote, tickUsd } from "./format.js";
+import { bps, fixed, lotCount, money, quote, tickUsd } from "./format.js";
 
 describe("controlled demo projected from the SDK", () => {
   const demo = buildDemo();
@@ -50,5 +50,17 @@ describe("controlled demo projected from the SDK", () => {
     expect(bps(-600)).toBe("−6%");
     expect(bps(25)).toBe("0.25%");
     expect(tickUsd(6336n, 100n, 2)).toBe("$63.36");
+  });
+});
+
+describe("display-only money rounding", () => {
+  it("keeps signs and small amounts visible while exact lots remain separate", () => {
+    expect(money(0n)).toBe("$0.00");
+    expect(money(-1n)).toBe("−<$0.01");
+    expect(money(1n)).toBe("<$0.01");
+    expect(money(1_834_999n)).toBe("$1.83");
+    expect(money(-1_835_000n)).toBe("−$1.84");
+    expect(money(9_007_199_254_740_993n)).toBe("$9,007,199,254.74");
+    expect(quote(-1n)).toBe("−0.000001");
   });
 });

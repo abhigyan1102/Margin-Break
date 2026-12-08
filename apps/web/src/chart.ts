@@ -1,9 +1,14 @@
 import type { DemoPoint } from "./demo.js";
 import { bps, fixed } from "./format.js";
 
+export function twinPlotBounds(width: number) {
+  return [width < 420 ? 53 : 66, width - 13] as const;
+}
+
 export function makeChart(
   canvas: HTMLCanvasElement,
   points: readonly DemoPoint[],
+  firstBreach: number,
 ) {
   const context = canvas.getContext("2d");
   if (!context) return () => {};
@@ -38,8 +43,7 @@ export function makeChart(
     const styles = getComputedStyle(canvas);
     const color = (name: string) => styles.getPropertyValue(name).trim();
     const compact = width < 420;
-    const left = compact ? 53 : 66;
-    const right = width - 13;
+    const [left, right] = twinPlotBounds(width);
     const yTop = 15;
     const yEnd = height - 26;
     const x = (index: number) =>
@@ -53,7 +57,8 @@ export function makeChart(
     context.textBaseline = "middle";
     for (let level = bottom; level <= top; level += step) {
       const plotY = y(level);
-      context.strokeStyle = color(level === 0n ? "--plot-zero" : "--plot-grid");
+      context.strokeStyle = color(level === 0n ? "--plot-text" : "--plot-grid");
+      context.lineWidth = level === 0n ? 1.5 : 1;
       context.setLineDash(level === 0n ? [5, 4] : []);
       context.beginPath();
       context.moveTo(left, plotY);
@@ -78,10 +83,13 @@ export function makeChart(
 
     const cursor = x(selected);
     context.strokeStyle = color("--plot-cursor");
+    context.lineWidth = 1.5;
+    context.setLineDash([2, 3]);
     context.beginPath();
     context.moveTo(cursor, yTop);
     context.lineTo(cursor, yEnd);
     context.stroke();
+    context.setLineDash([]);
 
     function line(
       key: "referenceCushion" | "twinCushion",
@@ -114,13 +122,28 @@ export function makeChart(
       context.fillStyle = color(token);
       context.strokeStyle = color("--plot-background");
       context.beginPath();
-      context.arc(cursor, y(point[key]), 5.5, 0, 2 * Math.PI);
+      if (dashed) context.rect(cursor - 5, y(point[key]) - 5, 10, 10);
+      else context.arc(cursor, y(point[key]), 5.5, 0, 2 * Math.PI);
       context.fill();
       context.stroke();
     }
 
     line("twinCushion", "--plot-twin", true);
     line("referenceCushion", "--plot-reference", false);
+    const breach = points[firstBreach];
+    if (breach && selected !== firstBreach) {
+      const breachX = x(firstBreach);
+      const breachY = y(breach.referenceCushion);
+      context.strokeStyle = color("--plot-text");
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(breachX, breachY - 5);
+      context.lineTo(breachX + 5, breachY);
+      context.lineTo(breachX, breachY + 5);
+      context.lineTo(breachX - 5, breachY);
+      context.closePath();
+      context.stroke();
+    }
   }
 
   const resizeObserver = new ResizeObserver(draw);
